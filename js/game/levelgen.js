@@ -451,7 +451,7 @@ window.RN = window.RN || {};
       return ((h ^ (h >> 16)) >>> 0) / 4294967296;
     }
 
-    renderTiles(ctx, camX, camY, time) {
+    renderTiles(ctx, camX, camY, time, baked) {
       const t = T(), w = this.world;
       const tex = RN.Textures.get(this.wi);
       const x0 = Math.max(0, Math.floor(camX / 32) - 1);
@@ -464,6 +464,7 @@ window.RN = window.RN || {};
         for (let tx = x0; tx <= x1; tx++) {
           const id = this.tiles[this.idx(tx, ty)];
           if (id === t.EMPTY) continue;
+          if (baked && (id === t.SOLID || id === t.PLATFORM || id === t.GATE)) continue; // ضمن صور البيئة
           const px = tx * 32 - camX, py = ty * 32 - camY;
           const above = this.tileAt(tx, ty - 1);
           const hv = this._hash(tx, ty);

@@ -1,5 +1,5 @@
 /* Rayan & Naya — Service Worker: تشغيل دون اتصال مع تحديث تلقائي */
-const CACHE = 'rayan-naya-v6';
+const CACHE = 'rayan-naya-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -19,6 +19,7 @@ const ASSETS = [
   './js/game/characters.js',
   './js/game/particles.js',
   './js/game/background.js',
+  './js/game/env3d.js',
   './js/game/levelgen.js',
   './js/game/entities.js',
   './js/game/enemies.js',
@@ -36,6 +37,20 @@ const ASSETS = [
   './art/3d/naya.bin',
   './art/3d/naya.webp',
   './art/3d/naya-lid.webp',
+  './art/env/0-0/clouds.webp',
+  './art/env/0-0/g0.webp',
+  './art/env/0-0/g1.webp',
+  './art/env/0-0/g2.webp',
+  './art/env/0-0/g3.webp',
+  './art/env/0-0/g4.webp',
+  './art/env/0-0/g5.webp',
+  './art/env/0-0/g6.webp',
+  './art/env/0-0/g7.webp',
+  './art/env/0-0/meta.json',
+  './art/env/0-0/mountains.webp',
+  './art/env/0-0/sky.webp',
+  './art/env/0-0/sprites.webp',
+  './art/env/0-0/valley.webp',
   './js/vendor/three/three.custom.min.js',
 ];
 

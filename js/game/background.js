@@ -538,6 +538,11 @@ window.RN = window.RN || {};
         this._feature(ctx, it, RN.VH - 18, U.shade(w.mid, -0.16), 3, time);
       });
 
+      this.renderLife(ctx, camX, time);
+    }
+
+    // حياة الخلفية: طيور وغبار مضيء (تُرسم أيضًا فوق البيئة المصوَّرة)
+    renderLife(ctx, camX, time) {
       // طيور بعيدة
       for (const b of this.birds) {
         const bx = ((b.x + time * b.sp * b.dir - camX * 0.1) % (RN.VW + 200) + RN.VW + 200) % (RN.VW + 200) - 100;

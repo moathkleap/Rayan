@@ -270,6 +270,7 @@ window.RN = window.RN || {};
       for (const e of level.entities) {
         const x = e.x - camX, y = e.y - camY;
         if (x < -80 || x > RN.VW + 80 || y < -80 || y > RN.VH + 80) continue;
+        if (scene._env && RN.Env3D.renderEntity(ctx, scene._env, scene, e, x, y, time)) continue;
         switch (e.type) {
           case 'crystal': {
             if (e.taken) break;

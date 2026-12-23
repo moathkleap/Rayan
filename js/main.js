@@ -28,6 +28,7 @@
 
     RN.Input.init();
     RN.Engine.init(canvas);
+    RN.Env3D.preload();
     RN.Audio.setMusicVol(settings.musicVol);
     RN.Audio.setSfxVol(settings.sfxVol);
 

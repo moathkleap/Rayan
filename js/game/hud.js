@@ -168,7 +168,7 @@ window.RN = window.RN || {};
 
       // خلفية شفافة أعلى
       const grad = ctx.createLinearGradient(0, 0, 0, 64);
-      grad.addColorStop(0, 'rgba(0,0,10,0.45)');
+      grad.addColorStop(0, scene._env ? 'rgba(0,0,10,0.20)' : 'rgba(0,0,10,0.45)');
       grad.addColorStop(1, 'rgba(0,0,10,0)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, RN.VW, 64);

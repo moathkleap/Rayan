@@ -30,6 +30,7 @@ window.RN = window.RN || {};
       if (this._entered) return; // عودة من مشهد ذكرى
       this._entered = true;
       this.level = new RN.Level(this.wi, this.li);
+      this._envOk = undefined;
       this.player = new RN.Player(this.level.spawn.x, this.level.spawn.y);
       this.bg = new RN.Background(this.wi, (this.wi + 1) * 131 + this.li);
       this.weather = new RN.Weather(RN.C.WORLDS[this.wi].weather);
@@ -415,8 +416,15 @@ window.RN = window.RN || {};
     /* ---------------- الرسم ---------------- */
     render(ctx) {
       const time = RN.Engine.time;
-      this.bg.render(ctx, this.camX, this.camY, time);
-      this.level.renderTiles(ctx, this.camX, this.camY, time);
+      const env = this._env = RN.Env3D.active(this);
+      if (env) {
+        RN.Env3D.renderBack(ctx, env, this.level, this.camX, this.camY, time);
+        this.bg.renderLife(ctx, this.camX, time);
+        RN.Env3D.renderFront(ctx, env, this.level, this.camX, this.camY);
+      } else {
+        this.bg.render(ctx, this.camX, this.camY, time);
+      }
+      this.level.renderTiles(ctx, this.camX, this.camY, time, !!env);
       RN.Entities.render(this, ctx, this.camX, this.camY, time);
       for (const e of this.enemies) e.render(ctx, this.camX, this.camY, time);
       if (this.boss) this.boss.render(ctx, this.camX, this.camY, time);
@@ -482,7 +490,7 @@ window.RN = window.RN || {};
       // Vignette ناعمة
       const vg = ctx.createRadialGradient(RN.VW / 2, RN.VH / 2, RN.VH * 0.52, RN.VW / 2, RN.VH / 2, RN.VH * 1.08);
       vg.addColorStop(0, 'rgba(0,0,20,0)');
-      vg.addColorStop(1, `rgba(0,0,20,${this.isDarkWorld ? 0.42 : 0.26})`);
+      vg.addColorStop(1, `rgba(0,0,20,${this.isDarkWorld ? 0.42 : env ? 0.12 : 0.26})`);
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, RN.VW, RN.VH);
 
