@@ -1,5 +1,5 @@
 /* Rayan & Naya — Service Worker: تشغيل دون اتصال مع تحديث تلقائي */
-const CACHE = 'rayan-naya-v5';
+const CACHE = 'rayan-naya-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -30,7 +30,12 @@ const ASSETS = [
   './js/game/levelscene.js',
   './js/game/scenes.js',
   './js/game/rayan3d.js',
-  './js/game/naya3d.js',
+  './art/3d/rayan.bin',
+  './art/3d/rayan.webp',
+  './art/3d/rayan-lid.webp',
+  './art/3d/naya.bin',
+  './art/3d/naya.webp',
+  './art/3d/naya-lid.webp',
   './js/vendor/three/three.custom.min.js',
 ];
 

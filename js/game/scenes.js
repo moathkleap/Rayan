@@ -50,13 +50,9 @@ window.RN = window.RN || {};
       // الطول بين الشخصيتين موحّدة مع بقية المشاهد.
       const nayaTitleScale = 1.5;
       const rayanTitleScale = nayaTitleScale * RN.Chars.RAYAN_TO_NAYA;
-      // المجسمان ثلاثيا الأبعاد إن توفرا، وإلا الرسم المتجهي
-      const r3 = RN.Rayan3D;
-      const rayanArgs = [ctx, RN.VW / 2 - 190, RN.VH - 74, 'idle', this.t, 1,
-        RN.C.OUTFITS[RN.Save.data.outfit || 'explorer'], { scale: rayanTitleScale, lookX: 1 }];
-      const nayaArgs = [ctx, RN.VW / 2 + 190, RN.VH - 74, 'wave', this.t, -1, 'princess', nayaTitleScale, 0.9];
-      if (!(r3 && r3.active() && r3.draw(...rayanArgs))) RN.Chars.drawRayan(...rayanArgs);
-      if (!(r3 && r3.active() && r3.drawNaya(...nayaArgs))) RN.Chars.drawNaya(...nayaArgs);
+      RN.Chars.drawRayan(ctx, RN.VW / 2 - 190, RN.VH - 74, 'idle', this.t, 1,
+        RN.C.OUTFITS[RN.Save.data.outfit || 'explorer'], { scale: rayanTitleScale, lookX: 1 });
+      RN.Chars.drawNaya(ctx, RN.VW / 2 + 190, RN.VH - 74, 'wave', this.t, -1, 'princess', nayaTitleScale, 0.9);
 
       // فراشات ترفرف
       for (const b of this.butterflies) {

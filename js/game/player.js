@@ -480,11 +480,7 @@ window.RN = window.RN || {};
       ctx.ellipse(this.x + this.w / 2 - camX, this.y + this.h - camY + 3, 14, 4, 0, 0, 7);
       ctx.fill();
       const dx = this.x + this.w / 2 - camX, dy = this.y + this.h - camY;
-      // المجسم ثلاثي الأبعاد إن كان متاحًا، وإلا الرسم المتجهي
-      const r3 = RN.Rayan3D;
-      if (!(r3 && r3.active() && r3.draw(ctx, dx, dy, state, t, this.facing, outfit, fx))) {
-        RN.Chars.drawRayan(ctx, dx, dy, state, t, this.facing, outfit, fx);
-      }
+      RN.Chars.drawRayan(ctx, dx, dy, state, t, this.facing, outfit, fx);
       // مظلة الانزلاق
       if (this.gliding) {
         const px = this.x + this.w / 2 - camX, py = this.y - camY;
