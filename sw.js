@@ -30,6 +30,7 @@ const ASSETS = [
   './js/game/levelscene.js',
   './js/game/scenes.js',
   './js/game/rayan3d.js',
+  './js/game/naya3d.js',
   './js/vendor/three/three.custom.min.js',
 ];
 
