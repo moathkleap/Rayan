@@ -7,6 +7,7 @@
   'use strict';
   const RN = window.RN;
   const LEVELS = [0, 1, 2, 3, 4, 5, 6, 7].map((l) => '0-' + l); // مراحل الغابة
+  const BOSS_LEVEL = '0-7';
   const WAIT = 8; // ثوانٍ: أطول انتظار للصور قبل الرجوع إلى الرسم القديم
   const MODE = new URLSearchParams(location.search).get('env'); // 2d للمقارنة
   const sets = {};
@@ -62,6 +63,7 @@
         bitmaps(`art/env/forest/${m.theme}-`, ['sky', 'mountains', 'valley', 'clouds']),
       ]);
       set.own = Object.assign(front, back);
+      if (key === BOSS_LEVEL) { set.boss = await json('art/env/forest/boss.json'); set.own.boss = await bitmap('art/env/forest/boss.webp'); }
       if (set.dropped) return free(set.own);
       set.img = Object.assign({ sprites: sh.img.sprites }, set.own);
       set.m = Object.assign({}, sh.m, m, { back: sh.m.themes[m.theme] });
@@ -76,6 +78,7 @@
     try {
       const m = await json(`art/env/${key}/meta.json`);
       for (const f of m.front) await (await fetch(`art/env/${key}/${f[0]}.webp`)).blob();
+      if (key === BOSS_LEVEL) for (const n of ['boss.json', 'boss.webp']) await (await fetch('art/env/forest/' + n)).blob();
       for (const n of ['sky', 'mountains', 'valley', 'clouds']) await (await fetch(`art/env/forest/${m.theme}-${n}.webp`)).blob();
     } catch (e) { /* ستُجلب عند الدخول */ }
   }
@@ -157,6 +160,32 @@
       case 'plant': sprite(ctx, set, 'plant', e.state === 'snap' ? 6 + (Math.floor(a * 14) % 6) : Math.floor(a * 5) % 6, 0, 0); return true;
       default: return false;
     }
+  }
+
+  // زعيم الغابة: لكل حالة في منطق القتال وضعيتها
+  function renderBoss(ctx, scene, b, camX, camY) {
+    const set = scene && scene._env, B = set && set.boss;
+    if (!B || b.def.id !== 'spider') return false;
+    const a = b.animT;
+    let pose = 'move', f = a * 9;
+    if (b.dead || b.stun > 0) { pose = 'stun'; f = a * 7; }
+    else if (b.state === 'lunge') { pose = b.timer > 0.35 ? 'crouch' : 'lunge'; f = a * 8; }
+    else if (b.state === 'web' || b.state === 'intro') { pose = 'web'; f = a * 6; }
+    else if (b.state === 'ceiling') { pose = b._cState === 'hover' ? 'hover' : b._cState === 'drop' ? 'drop' : 'up'; f = a * 6; }
+    const fr = B.fr[pose], [sx, sy] = fr[Math.floor(f) % fr.length];
+    const x = b.x - camX + b.w / 2, y = b.y - camY + b.h, ground = b.groundY - camY;
+    const alpha = b.dead ? Math.max(0.15, b.dying / 2.5) : b.flash > 0 ? 0.55 : 1;
+    const k = Math.max(0.35, 1 - (ground - y) / 500); // الظل يصغر كلما ارتفع
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(20,40,10,0.28)';
+    ctx.beginPath(); ctx.ellipse(x, ground - 1, 62 * k, 9 * k, 0, 0, 7); ctx.fill();
+    ctx.translate(x, y + 3);
+    ctx.scale(b.dir, 1);
+    if (pose === 'hover') { ctx.fillStyle = '#f4f8ff'; ctx.fillRect(-21.3, -B.ay - 600, 1.8, 601); } // بقية الخيط إلى الأعلى
+    ctx.drawImage(set.img.boss, sx, sy, B.w * B.K, B.h * B.K, -B.ax, -B.ay, B.w, B.h);
+    ctx.restore();
+    return true;
   }
 
   function sprite(ctx, set, name, frame, x, y, sx, sy) {
@@ -269,7 +298,7 @@
   }
 
   RN.Env3D = {
-    hash, active, waiting, load, renderBack, renderFront, renderEntity, renderTile, renderEnemy, renderWait,
+    hash, active, waiting, load, renderBack, renderFront, renderEntity, renderTile, renderEnemy, renderBoss, renderWait,
     // يبدأ التحميل أثناء القائمة كي تكون المرحلة جاهزة عند دخولها
     preload() { if (MODE !== '2d' && RN.Save.settings.quality > 0) load(LEVELS[0]); },
   };

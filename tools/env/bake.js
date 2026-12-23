@@ -2,7 +2,7 @@
      art/env/forest/       ما تشترك فيه المراحل: العناصر والأعداء والخلفيات بأجوائها
      art/env/0-<مرحلة>/   أرض كل مرحلة
    npm i three@0.187.0 playwright   (في مجلد خارج المشروع)
-   node tools/env/bake.js <مجلد node_modules/three> shared|<مرحلة> [مرحلة ...] */
+   node tools/env/bake.js <مجلد node_modules/three> shared|boss|<مرحلة> [مرحلة ...] */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
 const [, , THREE_DIR, ...JOBS] = process.argv, ROOT = path.resolve(__dirname, '../..'), ART = path.join(ROOT, 'art/env');
 const THEMES = ['day', 'gold', 'eve', 'storm'];
@@ -38,7 +38,11 @@ const save = (dir, n, u) => fs.writeFileSync(path.join(dir, n + '.webp'), Buffer
   const uniq = [...new Set(levels.flatMap((l) => l.gates.map(String)))].map((k) => k.split(',').map(Number));
   levels.forEach((l, i) => { files[`/level${i}.json`] = JSON.stringify(Object.assign(l, { gates: uniq })); });
   for (const job of JOBS) {
-    if (job === 'shared') {
+    if (job === 'boss') {
+      const dir = path.join(ART, 'forest'); fs.mkdirSync(dir, { recursive: true });
+      const p = await open('level=/level7.json&what=boss&theme=day'), o = await p.evaluate('bakeBoss()');
+      save(dir, 'boss', o.url); fs.writeFileSync(path.join(dir, 'boss.json'), JSON.stringify(o.meta)); await p.close();
+    } else if (job === 'shared') {
       const dir = path.join(ART, 'forest'); fs.mkdirSync(dir, { recursive: true });
       const meta = { themes: {} };
       for (const t of THEMES) {

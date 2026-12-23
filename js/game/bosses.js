@@ -546,6 +546,7 @@ window.RN = window.RN || {};
 
     /* ================= الرسم ================= */
     render(ctx, camX, camY, time) {
+      if (RN.Env3D.renderBoss(ctx, RN.Engine.scene, this, camX, camY)) return;
       const x = this.x - camX, y = this.y - camY;
       ctx.save();
       ctx.translate(x + this.w / 2, y + this.h);
