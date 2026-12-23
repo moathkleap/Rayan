@@ -1,5 +1,5 @@
 /* Rayan & Naya — Service Worker: تشغيل دون اتصال مع تحديث تلقائي */
-const CACHE = 'rayan-naya-v4';
+const CACHE = 'rayan-naya-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -29,6 +29,8 @@ const ASSETS = [
   './js/game/cinematics.js',
   './js/game/levelscene.js',
   './js/game/scenes.js',
+  './js/game/rayan3d.js',
+  './js/vendor/three/three.custom.min.js',
 ];
 
 self.addEventListener('install', (e) => {
