@@ -37,17 +37,17 @@ function smax(a, b, k) { return -smin(-a, -b, k); }
 function headSDF(x, y, z) {
   const ax = abs(x);
   let d = ell(x, y, z, 0, 2.6, -1.2, 8, 8.6, 9);                       // الجمجمة
-  d = smin(d, ell(x, y, z, 0, -2.2, 1.5, 6.95, 7.6, 7.2), 3);           // الوجه
+  d = smin(d, ell(x, y, z, 0, -2.6, 1.3, 7.2, 7.3, 7.3), 3);           // الوجه
   d = smin(d, ell(x, y, z, 0, 3, 3, 6.6, 5, 5.9), 2.5);                // الجبهة
-  d = smin(d, ell(ax, y, z, 3.6, -3.7, 4.9, 2.9, 2.6, 2.7), 3.5);          // خدان
-  d = smin(d, ell(x, y, z, 0, -8.7, 5.9, 2.3, 1.8, 2.3), 3.4);           // ذقن
-  d = smin(d, ell(ax, y, z, 3.2, 1.1, 6.8, 2.7, 0.8, 1.5), 2.6);       // قوسا الحاجبين
-  d = smax(d, -ell(ax, y, z, 3.35, -0.8, 10.3, 2.5, 1.7, 2.5), 1.7);   // محجران
-  d = smin(d, ell(x, y, z, 0, -1.5, 8.2, 0.8, 2.6, 1.15), 1.8);        // جسر الأنف
-  d = smin(d, ell(x, y, z, 0, -3.5, 9.4, 1, 0.92, 1.15), 1.2);         // أرنبة
-  d = smin(d, ell(ax, y, z, 1.1, -3.8, 8.6, 0.66, 0.58, 0.85), 0.7);   // جناحا الأنف
-  d = smin(d, ell(x, y, z, 0, -6.15, 7.75, 2.4, 0.5, 1), 1.5);            // شفة عليا
-  d = smin(d, ell(x, y, z, 0, -6.95, 7.7, 1.8, 0.55, 1.05), 1.3);     // شفة سفلى
+  d = smin(d, ell(ax, y, z, 3.6, -4.4, 4.4, 3, 2.8, 2.9), 4);          // خدان
+  d = smin(d, ell(x, y, z, 0, -8.2, 5.7, 2.7, 1.9, 2.3), 3.6);           // ذقن
+  d = smin(d, ell(ax, y, z, 3.2, 1.3, 6.4, 2.7, 0.9, 1.4), 3);       // قوسا الحاجبين
+  d = smax(d, -ell(ax, y, z, 3.35, -0.45, 10.5, 2.6, 1.6, 2.5), 2);   // محجران
+  d = smin(d, ell(x, y, z, 0, -1.7, 7.9, 0.8, 2.3, 1), 2.2);        // جسر الأنف
+  d = smin(d, ell(x, y, z, 0, -3.5, 9.05, 0.95, 0.85, 1.05), 1.5);         // أرنبة
+  d = smin(d, ell(ax, y, z, 1, -3.75, 8.4, 0.6, 0.55, 0.8), 0.9);   // جناحا الأنف
+  d = smin(d, ell(x, y, z, 0, -6.15, 7.5, 2.2, 0.7, 1), 2);            // شفة عليا
+  d = smin(d, ell(x, y, z, 0, -6.95, 7.5, 1.7, 0.7, 1), 1.7);     // شفة سفلى
   let ear = ell(ax - 0.12 * (y + 2.9), y, z, 8, -2.9, -1.1, 1.05, 2.9, 1.95);
   ear = smax(ear, -ell(ax, y, z, 8.9, -2.6, -0.5, 0.95, 1.9, 1.15), 0.4);
   return smin(d, ear, 0.8);
@@ -160,13 +160,13 @@ const LIP = new THREE.Color('#c0605a'), HAIR = new THREE.Color('#20150f'), SHADE
 // ارتفاع خط الشعر على الرأس: غرّة ← سالف ← فوق الأذن ← قفا
 function hairLine(x, z) {
   const ax = abs(x);
-  const front = 5 + 0.9 * exp(-((x - 2.6) ** 2) / 4) - 2 * smooth(4, 6.6, ax);
+  const front = 4.5 + 0.9 * exp(-((x - 2.6) ** 2) / 4) - 2 * smooth(4, 6.6, ax);
   const burn = lerp(-2.4, front, smooth(2.2, 5, z));
   if (z > 1) return burn;
   if (z > -3.2) return lerp(0.3, burn, smooth(0.2, 1, z));
   return lerp(-7.4, 0.3, smooth(-4.6, -3.2, z));
 }
-const hairSkull = (x, y, z) => ell(x, y, z, 0, 3, -1.3, 8.7, 8.9, 9.6);
+const hairSkull = (x, y, z) => ell(x, y, z, 0, 3.1, -1.3, 8.8, 9.7, 9.8);
 
 // الزي الافتراضي ثلاثي الأبعاد: هودي وجينز كما في صورة ريان (بتصميم أصلي)
 const CASUAL = { shirt: '#5c1a2a', shirtDeco: '#e8862a', pants: '#ffffff', shoes: '#1f2a45', hat: null, hoodie: true };
@@ -181,11 +181,11 @@ function buildRayan() {
     face: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.54, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ff9a70') }),
     hair: new THREE.MeshStandardMaterial({ color: '#150d08', roughness: 0.75 }),
     tuft: new THREE.MeshStandardMaterial({
-      roughness: 0.6, side: THREE.DoubleSide,
+      roughness: 0.6, envMapIntensity: 0.55, side: THREE.DoubleSide,
       // خطوط شعيرات طولية على كل خصلة
       map: canvasTex(64, 64, (g) => {
         g.fillStyle = '#291b12'; g.fillRect(0, 0, 64, 64);
-        for (let i = 0; i < 64; i++) { g.fillStyle = `rgba(${(i * 37) % 5 < 2 ? '84,58,40' : '12,7,4'},${0.15 + ((i * 53) % 7) * 0.07})`; g.fillRect(i, 0, 1, 64); }
+        for (let i = 0; i < 64; i++) { g.fillStyle = `rgba(${(i * 37) % 5 < 2 ? '74,50,35' : '18,11,7'},${0.1 + ((i * 53) % 7) * 0.045})`; g.fillRect(i, 0, 1, 64); }
       }),
     }),
     denim: new THREE.MeshStandardMaterial({
@@ -204,7 +204,7 @@ function buildRayan() {
     sock: new THREE.MeshStandardMaterial({ color: '#f2f2ee', roughness: 0.95 }),
     white: new THREE.MeshPhysicalMaterial({ color: '#f4f1ec', roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 }),
     lid: new THREE.MeshStandardMaterial({ color: '#cf9674', roughness: 0.7 }),
-    brow: new THREE.MeshStandardMaterial({ color: '#3a261a', roughness: 0.9, side: THREE.DoubleSide }),
+    brow: new THREE.MeshStandardMaterial({ color: '#4a3324', roughness: 0.9, side: THREE.DoubleSide }),
     dark: new THREE.MeshStandardMaterial({ color: '#1b100a', roughness: 0.7 }),
     mouthIn: new THREE.MeshStandardMaterial({ color: '#4a1613', roughness: 0.6 }),
     lip: new THREE.MeshStandardMaterial({ color: '#a5524c', roughness: 0.45 }),
@@ -347,14 +347,15 @@ function buildRayan() {
     const hip = group(body, side * 3.6, -1, 0);
     hip.scale.setScalar(LEG);
     const shorts = (m) => { tee.push(m); return m; };
-    casual.push(mesh(loft([[-9.8, 2.85, 2.95], [-7, 3.1, 3.35], [-4, 3.45, 4], [-1.6, 3.6, 4.2], [0.8, 2.6, 3]], 30, 18,
+    const slim = (m) => { m.scale.set(0.9, 1, 0.92); casual.push(m); };
+    slim(mesh(loft([[-9.8, 2.85, 2.95], [-7, 3.1, 3.35], [-4, 3.45, 4], [-1.6, 3.6, 4.2], [0.8, 2.6, 3]], 30, 18,
       (u, t) => 0.12 * sin(t * 24 + u * 2) * (1 - smooth(0.2, 0.5, t))), M.denim, hip));
     shorts(mesh(loft([[-8.6, 3.5, 3.9], [-8.8, 4.05, 4.45], [-5, 3.85, 4.4], [-1.6, 3.7, 4.3], [0.8, 2.6, 3]], 30, 16,
       (u, t) => 0.16 * sin(u * 4 + t * 8) * (1 - t)), M.legs, hip));
     mesh(loft([[-9.8, 2.25, 2.3], [-7, 2.5, 2.6], [-3, 2.8, 2.9]], 22, 8), M.skin, hip);
     const knee = group(hip, 0, -9.6, 0);
-    casual.push(mesh(new THREE.SphereGeometry(2.92, 22, 18), M.denim, knee));
-    casual.push(mesh(loft([[-7.2, 2, 2.1, 0], [-7.5, 2.35, 2.5, 0], [-6, 2.3, 2.45, 0], [-3, 2.65, 2.85, -0.1], [0, 2.85, 2.9, 0]], 28, 24,
+    slim(mesh(new THREE.SphereGeometry(2.92, 22, 18), M.denim, knee));
+    slim(mesh(loft([[-7.2, 2, 2.1, 0], [-7.5, 2.35, 2.5, 0], [-6, 2.3, 2.45, 0], [-3, 2.65, 2.85, -0.1], [0, 2.85, 2.9, 0]], 28, 24,
       (u, t) => 0.1 * sin(t * 22 + sin(u) * 1.6) * (1 - smooth(0.5, 0.9, t))), M.denim, knee));
     mesh(new THREE.SphereGeometry(2.3, 20, 16), M.skin, knee, 0, 0, 0.05);
     mesh(loft([[-7.4, 1.45, 1.5, 0], [-5, 1.8, 1.95, -0.15], [-2.4, 2.2, 2.35, -0.25], [0, 2.22, 2.25, 0]], 22, 12), M.skin, knee);
@@ -386,13 +387,13 @@ function buildRayan() {
   const head = group(neck, 0, 9.8, 0.5);
   head.scale.setScalar(0.79);
   const tmp = new THREE.Color();
-  mesh(sculpt(headSDF, 120, 88, 14, (x, y, z, c) => {
+  mesh(sculpt(headSDF, 160, 120, 14, (x, y, z, c) => {
     const ax = abs(x);
     c.copy(SKIN);
-    c.lerp(SKIN_RED, 0.34 * exp(-((ax - 4.6) ** 2 + (y + 3.9) ** 2) / 5) * smooth(2, 6, z));
+    c.lerp(SKIN_RED, 0.36 * exp(-((ax - 4.7) ** 2 + (y + 4.2) ** 2) / 7) * smooth(2, 6, z));
     c.lerp(SKIN_RED, 0.22 * exp(-(x * x + (y + 3.6) ** 2) / 2) * smooth(7, 9, z));
     c.lerp(SKIN_RED, 0.3 * smooth(8, 9, ax));
-    c.lerp(SHADE, 0.3 * exp(-(((ax - 3.1) / 1.9) ** 2 + ((y + 2.4) / 0.75) ** 2)) * smooth(4, 6, z)); // ظل خفيف تحت العين
+    c.lerp(SHADE, 0.1 * exp(-(((ax - 3.1) / 1.9) ** 2 + ((y + 2.4) / 0.75) ** 2)) * smooth(4, 6, z)); // ظل خفيف تحت العين
     c.lerp(LIP, 0.75 * (1 - smooth(0.7, 1.1, hypot(x / 2.7, (y + 6.55 - 0.05 * x * x) / 0.95))) * smooth(5, 7, z));
     if (ax < 8 || y > 0.2) c.lerp(tmp.copy(HAIR), 0.85 * smooth(-0.6, 0.6, y - hairLine(x, z)));
   }), M.face, head);
@@ -417,10 +418,14 @@ function buildRayan() {
     for (let i = 0; i < q.count; i++) {
       const u = q.getX(i) * 2, t = q.getY(i) + 0.5;
       const w = 0.46 * sqrt(max(0, 1 - t ** 2.2)) * smooth(-0.25, 0.25, t);
-      q.setXYZ(i, u * w + 0.42 * sin(t * 4.6), t * 5.4, 0.3 * (1 - u * u) * (1 - t * 0.6) + 1.15 * sin(t * PI * 0.62) - 2.1 * t * t);
+      q.setXYZ(i, u * w + 0.22 * sin(t * 3.4), t * 5.4, 0.12 * (1 - u * u) + 0.6 * sin(t * PI * 0.7) - 1.75 * t * t);
     }
-    lock.computeVertexNormals();
-    const N = 2300, crown = new V3(0.8, 11.5, -5), items = [];
+    // إضاءة موحّدة: عمودي الخصلة يتبع انحناء الجمجمة لا حوافها، فيبدو الشعر ناعمًا
+    for (let i = 0, n = lock.attributes.normal; i < n.count; i++) {
+      const t = q.getY(i) / 5.4;
+      v.set(q.getX(i) * 0.25, 0.6 * t, 1).normalize(); n.setXYZ(i, v.x, v.y, v.z);
+    }
+    const N = 3000, crown = new V3(0.8, 11.5, -5), items = [];
     const P = new V3(), nrm = new V3(), flow = new V3(), side = new V3(), m4 = new THREE.Matrix4(), dir = new V3();
     for (let i = 0; i < N; i++) {
       const rnd = (n) => { const k = sin(i * 12.9898 + n * 78.233) * 43758.5453; return k - Math.floor(k); };
@@ -429,21 +434,22 @@ function buildRayan() {
       P.copy(dir).multiplyScalar(traceIn(hairSkull, dir.x, dir.y, dir.z, 14));
       const room = P.y - hairLine(P.x, P.z);
       if (room < 0.7) continue;
-      nrm.set(P.x / 75.7, (P.y - 3) / 79.2, (P.z + 1.3) / 92.2).normalize();
+      nrm.set(P.x / 77.4, (P.y - 3.1) / 94, (P.z + 1.3) / 96).normalize();
       flow.copy(P).sub(crown);
       const swirl = 0.55 * exp(-flow.length() / 6);
       flow.normalize().addScaledVector(side.crossVectors(nrm, flow), swirl);
-      if (P.z > 1 && P.y > 4) flow.x += (P.x < 2.4 ? -0.75 : 0.6) * smooth(1, 6, P.z); // فرق الغرّة
-      flow.x += (rnd(1) - 0.5) * 0.95; flow.y += (rnd(2) - 0.5) * 0.4; flow.z += (rnd(3) - 0.5) * 0.5;
+      if (P.z > 1 && P.y > 4) flow.x += lerp(-0.7, 0.5, smooth(0.6, 5, P.x)) * smooth(1, 6, P.z); // فرق الغرّة
+      flow.x += 0.42 * sin(P.y * 0.55 + P.z * 0.5 + P.x * 0.25) + (rnd(1) - 0.5) * 0.24; // تموّج خفيف مشترك بين الخصل المتجاورة
+      flow.y += (rnd(2) - 0.5) * 0.14; flow.z += (rnd(3) - 0.5) * 0.18;
       flow.addScaledVector(nrm, -flow.dot(nrm)).normalize();
-      const tilt = 0.03 + rnd(4) * 0.2;
+      const tilt = 0.02 + rnd(4) * (0.06 + 0.05 * smooth(4, 9, P.y));
       flow.addScaledVector(nrm, tilt).normalize();
       side.crossVectors(flow, nrm).normalize();
       nrm.crossVectors(side, flow);
-      const len = min(0.7 + rnd(5) * 0.45, 0.22 + room * 0.15), w = 0.85 + rnd(6) * 0.5;
+      const len = min(0.7 + rnd(5) * 0.45, 0.22 + room * 0.15), w = 0.8 + rnd(6) * 0.4;
       m4.makeBasis(side.multiplyScalar(w), flow.multiplyScalar(len), nrm.multiplyScalar(max(0.45, len)));
       m4.setPosition(P.x, P.y, P.z);
-      items.push([m4.clone(), 0.7 + rnd(7) * 0.55]);
+      items.push([m4.clone(), 0.8 + rnd(7) * 0.42]);
     }
     const inst = new THREE.InstancedMesh(lock, M.tuft, items.length);
     items.forEach(([m, k], i) => { inst.setMatrixAt(i, m); inst.setColorAt(i, tmp.setScalar(k)); });
@@ -458,20 +464,21 @@ function buildRayan() {
   for (const s of [1, -1]) {
     const e = group(head, s * 3.35, -0.75, 6.3);
     e.rotation.set(0, s * 0.16, s * 0.05);
-    e.scale.setScalar(0.92);
+    e.scale.setScalar(0.96);
     mesh(new THREE.SphereGeometry(2.55, 28, 20), M.white, e).castShadow = false;
     const look = group(e);
-    const iris = mesh(new THREE.SphereGeometry(2.6, 32, 10, 0, PI * 2, 0, 0.53), M.iris, look);
+    const iris = mesh(new THREE.SphereGeometry(2.6, 32, 10, 0, PI * 2, 0, 0.6), M.iris, look);
     iris.rotation.x = PI / 2; iris.castShadow = false;
     const glint = mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }), e, 0.65, 0.95, 2.4);
     glint.castShadow = false; glints.push(glint);
     const upper = group(e);
     mesh(new THREE.SphereGeometry(2.78, 28, 14, 0, PI * 2, 0, PI / 2), M.lid, upper).castShadow = false;
-    const lash = mesh(new THREE.TorusGeometry(2.8, 0.15, 8, 28, PI), M.dark, upper);
+    const lash = mesh(new THREE.TorusGeometry(2.8, 0.12, 8, 28, PI), M.dark, upper);
     lash.rotation.x = PI / 2; lash.castShadow = false;
     const lower = group(e);
     lower.rotation.x = 0.38;
-    mesh(new THREE.SphereGeometry(2.7, 28, 14, 0, PI * 2, PI / 2, PI / 2), M.skin, lower).castShadow = false;
+    mesh(new THREE.SphereGeometry(2.7, 28, 14, 0, PI * 2, PI / 2, PI / 2), M.skin, lower).scale.set(0.98, 0.8, 0.98);
+    lower.children[0].castShadow = false;
     eyes.push(look); lids.push(upper);
   }
   // الأفواه: كل تعبير مجموعة تلتصق بسطح الوجه
@@ -491,7 +498,7 @@ function buildRayan() {
     const b = group(head, s * 3.6, 1.25, 0);
     const m = patch(M.brow, 0.14, (u, v) => {
       const k = (u + 1) / 2, x = lerp(1.35, 6.05, k);
-      const y = 1.2 + 0.5 * sin(k * PI * 0.85) - 0.35 * k * k, h = 0.33 * (1 - k ** 3) * smooth(-0.35, 0.2, k);
+      const y = 1.75 + 0.42 * sin(k * PI * 0.9) - 0.5 * k * k, h = 0.25 * (1 - k ** 3) * smooth(-0.35, 0.2, k);
       return [s * x, y + (v - 0.5) * 2 * h];
     }, b);
     m.position.set(-s * 3.6, -1.25, 0);
@@ -710,7 +717,7 @@ function init() {
   Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 10, far: 190 });
   sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.35; sun.shadow.radius = 3;
   scene.add(sun, sun.target);
-  const rim = new THREE.DirectionalLight('#bfe2ff', 1.9);
+  const rim = new THREE.DirectionalLight('#d8e6f4', 1.1);
   rim.position.set(-50, 55, -60);
   scene.add(rim);
 
@@ -760,7 +767,7 @@ function applyPose(state, t, facing, fx, dt) {
   rig.head.rotation.set(c.nod, turn, c.tilt);
 
   for (const e of rig.eyes) e.rotation.set(-(fx.lookY || 0) * -0.22, facing * (fx.lookX || 0) * 0.16, 0);
-  for (const l of rig.lids) l.rotation.x = lerp(c.brow > 0.3 ? -0.28 : -0.45, 0.4, c.shut);
+  for (const l of rig.lids) l.rotation.x = lerp(c.brow > 0.3 ? -0.32 : -0.49, 0.4, c.shut);
   for (const g of rig.glints) g.visible = c.shut < 0.4;
   rig.brows.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * c.brow * 0.24; b.position.y = 1.25 - max(0, c.brow) * 0.4; });
   for (const m in rig.mouths) rig.mouths[m].visible = m === p.mouth;

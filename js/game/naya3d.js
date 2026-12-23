@@ -15,24 +15,24 @@ export function buildNaya(K) {
   const headSDF = (x, y, z) => {
     const ax = abs(x);
     let d = ell(x, y, z, 0, 2.8, -1.2, 7.7, 8.6, 8.8);
-    d = smin(d, ell(x, y, z, 0, -2.4, 1.5, 6.6, 7.4, 7), 3);
+    d = smin(d, ell(x, y, z, 0, -2.5, 1.3, 6.85, 7, 7), 3);
     d = smin(d, ell(x, y, z, 0, 3.2, 2.9, 6.3, 5.2, 5.7), 2.5);
-    d = smin(d, ell(ax, y, z, 3.4, -4.1, 4.8, 2.9, 2.8, 2.7), 3.5);      // خدان ممتلئان
-    d = smin(d, ell(x, y, z, 0, -8.6, 5.4, 2.7, 1.7, 2.2), 3.4);
-    d = smin(d, ell(ax, y, z, 2.9, 1.2, 6.6, 2.5, 0.7, 1.4), 2.6);
-    d = smax(d, -ell(ax, y, z, 2.98, -0.75, 9.95, 2.4, 1.75, 2.5), 1.7);
-    d = smin(d, ell(x, y, z, 0, -1.5, 7.8, 0.68, 2.4, 1), 1.8);
-    d = smin(d, ell(x, y, z, 0, -3.45, 8.85, 0.92, 0.82, 1.05), 1.2);
-    d = smin(d, ell(ax, y, z, 1, -3.75, 8.05, 0.58, 0.5, 0.8), 0.7);
-    d = smin(d, ell(x, y, z, 0, -6.5, 7.45, 1.9, 0.5, 1), 1.5);
-    d = smin(d, ell(x, y, z, 0, -7.25, 7.4, 1.5, 0.58, 1.05), 1.3);
+    d = smin(d, ell(ax, y, z, 3.4, -4.2, 4.3, 3, 2.8, 2.8), 4);      // خدان ممتلئان
+    d = smin(d, ell(x, y, z, 0, -7.8, 5.4, 2.5, 1.8, 2.2), 3.6);
+    d = smin(d, ell(ax, y, z, 2.9, 1.3, 6.2, 2.5, 0.9, 1.3), 3);
+    d = smax(d, -ell(ax, y, z, 2.98, -0.4, 10.15, 2.5, 1.6, 2.5), 2);
+    d = smin(d, ell(x, y, z, 0, -1.7, 7.5, 0.7, 2.1, 0.9), 2.2);
+    d = smin(d, ell(x, y, z, 0, -3.4, 8.55, 0.82, 0.74, 0.95), 1.5);
+    d = smin(d, ell(ax, y, z, 0.9, -3.6, 7.95, 0.52, 0.46, 0.7), 0.9);
+    d = smin(d, ell(x, y, z, 0, -6.4, 7.2, 1.7, 0.65, 0.95), 1.9);
+    d = smin(d, ell(x, y, z, 0, -7.15, 7.15, 1.35, 0.68, 0.95), 1.6);
     let ear = ell(ax - 0.12 * (y + 2.9), y, z, 7.5, -2.8, -1.1, 0.95, 2.6, 1.75);
     ear = smax(ear, -ell(ax, y, z, 8.35, -2.5, -0.5, 0.85, 1.7, 1.05), 0.4);
     return smin(d, ear, 0.8);
   };
-  const hairSkull = (x, y, z) => ell(x, y, z, 0, 3.1, -1.3, 8.2, 8.7, 9.3);
+  const hairSkull = (x, y, z) => ell(x, y, z, 0, 3.1, -1.3, 8.3, 9.2, 9.4);
   const hairLine = (x, z) => {
-    const front = 7 - 2.7 * (x / 5) ** 2;
+    const front = 6.3 - 2.3 * (x / 5) ** 2;
     if (z > 0.6) return lerp(-0.4, front, smooth(1.4, 4.6, z));
     if (z > -3) return 0.2;
     return -8;
@@ -46,9 +46,9 @@ export function buildNaya(K) {
     face: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.54, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ff9a70') }),
     lid: std({ color: '#cd9472', roughness: 0.7 }),
     hairIn: std({ color: '#160d08', roughness: 0.85 }),
-    hair: std({ map: K.hairTex, roughness: 0.56, side: THREE.DoubleSide }),
-    curl: std({ color: '#3b2417', roughness: 0.68, envMapIntensity: 0.55 }),
-    brow: std({ color: '#33211a', roughness: 0.9, side: THREE.DoubleSide }),
+    hair: std({ map: K.hairTex, roughness: 0.6, envMapIntensity: 0.55, side: THREE.DoubleSide }),
+    curl: std({ color: '#ffffff', map: K.hairTex, roughness: 0.68, envMapIntensity: 0.55 }),
+    brow: std({ color: '#4a3226', roughness: 0.9, side: THREE.DoubleSide }),
     dark: std({ color: '#140b07', roughness: 0.7 }),
     white: new THREE.MeshPhysicalMaterial({ color: '#f6f3ee', roughness: 0.25, clearcoat: 0.6, clearcoatRoughness: 0.1 }),
     iris: new THREE.MeshPhysicalMaterial({ map: irisTex, roughness: 0.2, clearcoat: 0.6, clearcoatRoughness: 0.1 }),
@@ -132,17 +132,17 @@ export function buildNaya(K) {
   };
 
   /* ---- الرأس ---- */
-  mesh(loft([[17, 2.7, 2.6, -0.3], [19.5, 2, 2.1, -0.2], [23, 2.1, 2.3, 0]], 22, 8), M.skin, torso);
+  mesh(loft([[17, 2.7, 2.6, -0.3], [19.5, 1.85, 1.95, -0.2], [23, 1.95, 2.1, 0]], 22, 8), M.skin, torso);
   mesh(new THREE.SphereGeometry(1, 28, 14), M.skin, torso, 0, 17.1, -0.1).scale.set(4.9, 1.9, 3.6); // أعلى الصدر داخل الياقة
-  const head = group(torso, 0, 29.2, 0.6);
-  head.scale.setScalar(0.8);
-  mesh(sculpt(headSDF, 120, 88, 14, (x, y, z, c) => {
+  const head = group(torso, 0, 28.3, 0.6);
+  head.scale.setScalar(0.83);
+  mesh(sculpt(headSDF, 160, 120, 14, (x, y, z, c) => {
     const ax = abs(x);
     c.copy(SKIN);
-    c.lerp(RED, 0.4 * exp(-((ax - 4.3) ** 2 + (y + 4.1) ** 2) / 5) * smooth(2, 6, z));
+    c.lerp(RED, 0.42 * exp(-((ax - 4.4) ** 2 + (y + 4.1) ** 2) / 7) * smooth(2, 6, z));
     c.lerp(RED, 0.22 * exp(-(x * x + (y + 3.5) ** 2) / 1.8) * smooth(7, 9, z));
     c.lerp(RED, 0.3 * smooth(7.5, 8.5, ax));
-    c.lerp(LIP, 0.85 * (1 - smooth(0.7, 1.1, hypot(x / 2.05, (y + 6.9 - 0.05 * x * x) / 1)))
+    c.lerp(LIP, 0.6 * (1 - smooth(0.7, 1.1, hypot(x / 2.05, (y + 6.8 - 0.05 * x * x) / 0.85)))
       * smooth(5, 7, z));
     if (ax < 7.5 || y > 0.2) c.lerp(tmp.copy(HAIR), 0.8 * smooth(-0.8, 0.7, y - hairLine(x, z)));
   }), M.face, head);
@@ -165,8 +165,8 @@ export function buildNaya(K) {
     mesh(new THREE.SphereGeometry(1, 32, 24), M.hairIn, head, 0, -2.4, -5.6).scale.set(8.2, 9, 5.6);
 
     const items = [], P = new V3(), n = new V3(), f = new V3(), s = new V3(), d = new V3(), m4 = new THREE.Matrix4();
-    for (let i = 0; i < 1500; i++) {
-      const rnd = rndOf(i), dy = 1 - (i + 0.5) / 1500 * 1.35, rr = sqrt(max(0, 1 - dy * dy)), a = i * 2.39996;
+    for (let i = 0; i < 2000; i++) {
+      const rnd = rndOf(i), dy = 1 - (i + 0.5) / 2000 * 1.35, rr = sqrt(max(0, 1 - dy * dy)), a = i * 2.39996;
       d.set(cos(a) * rr, dy, sin(a) * rr);
       P.copy(d).multiplyScalar(traceIn(hairSkull, d.x, d.y, d.z, 14));
       if (P.y - hairLine(P.x, P.z) < 0.25) continue;
@@ -174,13 +174,14 @@ export function buildNaya(K) {
       f.copy(BOW).sub(P);
       if (f.length() < 2) continue;
       f.normalize();
-      if (P.z < -4 && P.y < 8) f.set(P.x * 0.03, -1, 0); // خلف الفيونكة ينسدل للأسفل
-      f.x += (rnd(1) - 0.5) * 0.5; f.y += (rnd(2) - 0.5) * 0.35; f.z += (rnd(3) - 0.5) * 0.35;
-      f.addScaledVector(n, -f.dot(n)).normalize().addScaledVector(n, 0.02 + rnd(4) * 0.1).normalize();
+      const down = smooth(-2.5, -6, P.z) * smooth(9.5, 6.5, P.y); // خلف الفيونكة ينسدل للأسفل بتدرّج
+      f.lerp(d.set(P.x * 0.03, -1, 0), down);
+      f.x += 0.12 * sin(P.y * 0.8 + P.z * 0.5) + (rnd(1) - 0.5) * 0.18; f.y += (rnd(2) - 0.5) * 0.14; f.z += (rnd(3) - 0.5) * 0.14;
+      f.addScaledVector(n, -f.dot(n)).normalize().addScaledVector(n, 0.02 + rnd(4) * 0.05).normalize();
       s.crossVectors(f, n).normalize(); n.crossVectors(s, f);
       const len = 0.6 + rnd(5) * 0.35;
       m4.makeBasis(s.multiplyScalar(0.9 + rnd(6) * 0.4), f.multiplyScalar(len), n.multiplyScalar(len * 0.8)).setPosition(P.x, P.y, P.z);
-      items.push([m4.clone(), 0.85 + rnd(7) * 0.55]);
+      items.push([m4.clone(), 0.95 + rnd(7) * 0.28]);
     }
     const inst = new THREE.InstancedMesh(lockGeo, M.hair, items.length);
     items.forEach(([m, k], i) => { inst.setMatrixAt(i, m); inst.setColorAt(i, tmp.setScalar(k)); });
@@ -189,36 +190,37 @@ export function buildNaya(K) {
   }
   // قالب الحلقة: أنبوب حلزوني مدبب يتدلى للأسفل ويتباعد قليلًا نحو +z
   const ringlet = (len, turns, rad, thick, ph = 0) => {
-    const steps = Math.round(turns * 11), pts = (t) => {
-      const a = ph + (ph > 3 ? -1 : 1) * t * turns * PI * 2 + 0.7 * sin(t * 5 + ph), r = rad * smooth(-0.1, 0.35, t) * (1 + 0.25 * t);
+    const steps = Math.round(turns * 15), pts = (t) => {
+      const a = ph + (ph > 3 ? -1 : 1) * t * turns * PI * 2 + 0.6 * sin(t * 5 + ph), r = rad * smooth(-0.1, 0.35, t) * (1 + 0.25 * t);
       return new V3(cos(a) * r, -len * t, sin(a) * r + 2.1 * t * t);
     };
     const g = surf((u, v) => {
       const c = pts(v), q = pts(min(1, v + 0.01)).sub(pts(max(0, v - 0.01))).normalize();
       const e1 = new V3(0, 1, 0).cross(q).normalize(), e2 = q.clone().cross(e1);
       const w = thick * smooth(-0.15, 0.15, v) * sqrt(max(0.02, 1 - v ** 5));
-      return [c.x + (e1.x * cos(u) + e2.x * sin(u)) * w, c.y + (e1.y * cos(u) + e2.y * sin(u)) * w, c.z + (e1.z * cos(u) + e2.z * sin(u)) * w];
-    }, 5, steps);
+      const a = cos(u) * w * 0.42, b = sin(u) * w; // مقطع عريض ومسطّح كخصلة حقيقية
+      return [c.x + e1.x * a + e2.x * b, c.y + e1.y * a + e2.y * b, c.z + e1.z * a + e2.z * b];
+    }, 8, steps);
     return g;
   };
   const curls = group(head, 0, 4, -3);
   {
     const temps = [], N = 4; // أربع حلقات مختلفة لكل طول كي لا يتكرر النمط
-    for (const [L, tu] of [[7.5, 2.1], [10.5, 2.9]]) for (let k = 0; k < N; k++) temps.push(ringlet(L, tu + (k % 3) * 0.3, 0.72 + (k % 2) * 0.2, 0.5, k * 1.7));
+    for (const [L, tu] of [[7.5, 2.3], [10.5, 3.2]]) for (let k = 0; k < N; k++) temps.push(ringlet(L, tu + (k % 3) * 0.3, 0.75 + (k % 2) * 0.2, 0.95, k * 1.7));
     const lists = temps.map(() => []), q = new THREE.Quaternion(), up = new V3(0, 1, 0);
     let i = 0;
     // كل طبقة: [ارتفاع البداية، أقل زاوية عن الأمام، العدد، الطول، القالب]
-    for (const [y0, a0, cnt, L, k] of [[5, 1.75, 26, 1, 1], [2, 1.72, 30, 1, 1], [-0.5, 1.7, 32, 1, 0], [-3.5, 1.72, 32, 1, 0], [-1.5, 1.8, 24, 1.05, 1]]) {
+    for (const [y0, a0, cnt, L, k] of [[3.8, 1.8, 19, 1, 1], [2, 1.72, 22, 1, 1], [-0.5, 1.7, 23, 1, 0], [-3.5, 1.72, 24, 1, 0]]) {
       for (let j = 0; j < cnt; j++, i++) {
         const rnd = rndOf(i + 400);
         const th = lerp(a0, 2 * PI - a0, (j + rnd(1) * 0.8) / (cnt - 0.2));
-        const y = y0 + (rnd(2) - 0.5) * 2, back = smooth(0, -0.9, cos(th));
+        const y = y0 + (rnd(2) - 0.5) * 3.2, back = smooth(0, -0.9, cos(th));
         const wy = sqrt(max(0.3, 1 - ((min(y, 2) - 3.1) / 13) ** 2));
         const x = sin(th) * 8.1 * wy, z = cos(th) * 8.6 * wy - 1.6;
-        q.setFromAxisAngle(up, th + (rnd(3) - 0.5) * 0.8);
-        const sl = L * (0.8 + rnd(4) * 0.22 + back * 0.12), sw = 0.9 + rnd(5) * 0.35;
+        q.setFromAxisAngle(up, th + (rnd(3) - 0.5) * 1.3);
+        const sl = L * (0.8 + rnd(4) * 0.22 + back * 0.12), sw = 0.95 + rnd(5) * 0.3;
         const m = new THREE.Matrix4().compose(new V3(x, y - 4, z + 3), q, new V3(sw, sl, sw));
-        lists[k * N + Math.floor(rnd(8) * N)].push([m, 0.65 + rnd(7) * 0.75]);
+        lists[k * N + Math.floor(rnd(8) * N)].push([m, 1 + rnd(7) * 0.7]);
       }
     }
     // التفاف معاكس يأتي من القالب نفسه: مقياس سالب يقلب الإضاءة في InstancedMesh
@@ -229,12 +231,6 @@ export function buildNaya(K) {
       inst.receiveShadow = true;
       curls.add(inst);
     });
-    // خصلات ناعمة حول الجبهة والسالفين
-    const wisp = ringlet(3.6, 0.7, 0.5, 0.1);
-    for (const [x, y, rz, s] of [[-4.6, 5.6, -0.55, 1], [-5.4, 4.4, -0.35, 0.95], [4.6, 5.6, 0.55, 1.05], [5.4, 4.3, 0.3, 0.9], [-3.4, 6.5, -0.9, 0.8], [3.2, 6.6, 0.9, 0.75], [-6.1, 2, -0.1, 0.9], [6.1, 2, 0.1, 0.9]]) {
-      const w = mesh(wisp, M.curl, head, x, y, faceZ(x, y) + 0.1);
-      w.rotation.set(-0.12, x > 0 ? 0.5 : -0.5, rz); w.scale.set(1, s, 0.7); w.castShadow = false;
-    }
   }
   // الفيونكة
   const bow = group(head, BOW.x, BOW.y + 0.5, BOW.z - 1.3);
@@ -266,16 +262,16 @@ export function buildNaya(K) {
   };
   for (const s of [1, -1]) {
     const e = group(head, s * 2.98, -0.75, 5.95);
-    e.rotation.set(0, s * 0.16, s * 0.04); e.scale.setScalar(0.9);
+    e.rotation.set(0, s * 0.16, s * 0.04); e.scale.setScalar(0.97);
     mesh(new THREE.SphereGeometry(2.55, 28, 20), M.white, e).castShadow = false;
     const look = group(e);
-    const iris = mesh(new THREE.SphereGeometry(2.6, 32, 10, 0, PI * 2, 0, 0.6), M.iris, look);
+    const iris = mesh(new THREE.SphereGeometry(2.6, 32, 10, 0, PI * 2, 0, 0.65), M.iris, look);
     iris.rotation.x = PI / 2; iris.castShadow = false;
     const gl = mesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }), e, 0.6, 0.75, 2.45);
     gl.castShadow = false; glints.push(gl);
     const up = group(e);
     mesh(new THREE.SphereGeometry(2.78, 28, 14, 0, PI * 2, 0, PI / 2), M.lid, up).castShadow = false;
-    const lash = mesh(new THREE.TorusGeometry(2.82, 0.19, 8, 28, PI), M.dark, up);
+    const lash = mesh(new THREE.TorusGeometry(2.82, 0.14, 8, 28, PI), M.dark, up);
     lash.rotation.x = PI / 2; lash.castShadow = false;
     for (let i = 0; i < 4; i++) { // رموش عند الزاوية الخارجية
       const a = (s > 0 ? 0.42 : PI - 0.42) + (s > 0 ? 1 : -1) * i * 0.2;
@@ -283,12 +279,13 @@ export function buildNaya(K) {
       l.quaternion.setFromUnitVectors(new V3(0, 1, 0), new V3(cos(a), 0.6, sin(a)).normalize()); l.castShadow = false;
     }
     const lo = group(e); lo.rotation.x = 0.42;
-    mesh(new THREE.SphereGeometry(2.7, 28, 14, 0, PI * 2, PI / 2, PI / 2), M.skin, lo).castShadow = false;
+    mesh(new THREE.SphereGeometry(2.7, 28, 14, 0, PI * 2, PI / 2, PI / 2), M.skin, lo).scale.set(0.98, 0.8, 0.98);
+    lo.children[0].castShadow = false;
     looks.push(look); lids.push(up);
     const b = group(head, s * 3.3, 1.3, 0);
     patch(M.brow, 0.13, (u, v) => {
       const k = (u + 1) / 2, x = lerp(1.3, 5.4, k);
-      return [s * x, 1.25 + 0.55 * sin(k * PI * 0.8) - 0.35 * k * k + (v - 0.5) * 0.68 * (1 - k ** 3) * smooth(-0.35, 0.2, k)];
+      return [s * x, 1.75 + 0.5 * sin(k * PI * 0.9) - 0.5 * k * k + (v - 0.5) * 0.48 * (1 - k ** 3) * smooth(-0.35, 0.2, k)];
     }, b).position.set(-s * 3.3, -1.3, 0);
     brows.push(b);
   }
@@ -383,7 +380,7 @@ export function buildNaya(K) {
     curls.rotation.set(p.sway * 0.8, 0, s(t * 2.2 - 0.6) * 0.025);
     head.rotation.set(p.nod, -clamp(root.rotation.y - facing * 0.5, -0.4, 0.4), p.tilt * facing);
     for (const e of looks) e.rotation.set(0, facing * (look === undefined ? 0.4 : look) * 0.15, 0);
-    for (const l of lids) l.rotation.x = p.shut ? 0.42 : -0.46;
+    for (const l of lids) l.rotation.x = p.shut ? 0.42 : -0.5;
     for (const g of glints) g.visible = !p.shut;
     brows.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * p.brow * 0.22; });
     for (const m in mouths) mouths[m].visible = m === p.mouth;
