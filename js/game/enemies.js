@@ -394,7 +394,9 @@ window.RN = window.RN || {};
       const wob = Math.sin(this._animT * 8) * 2;
       const t = this.type;
 
-      if (t === 'beetle' || t === 'rockCrawler' || t === 'lavaSlug') {
+      if (RN.Env3D.renderEnemy(ctx, RN.Engine.scene, this, time)) {
+        // صورة ثلاثية الأبعاد
+      } else if (t === 'beetle' || t === 'rockCrawler' || t === 'lavaSlug') {
         // جسم زاحف بقبة
         ctx.fillStyle = c;
         ctx.beginPath(); ctx.ellipse(0, -this.h / 2, this.w / 2, this.h / 2, 0, 0, 7); ctx.fill();

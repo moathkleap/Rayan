@@ -6,7 +6,8 @@
 (function () {
   'use strict';
   const RN = window.RN;
-  const LEVELS = ['0-0'];
+  const LEVELS = [0, 1, 2, 3, 4, 5, 6, 7].map((l) => '0-' + l); // مراحل الغابة
+  const WAIT = 8; // ثوانٍ: أطول انتظار للصور قبل الرجوع إلى الرسم القديم
   const MODE = new URLSearchParams(location.search).get('env'); // 2d للمقارنة
   const sets = {};
 
@@ -32,30 +33,130 @@
     return im;
   }
 
+  const json = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
+  const bitmaps = async (dir, names) => {
+    const a = await Promise.all(names.map((n) => bitmap(dir + n + '.webp')));
+    return Object.fromEntries(names.map((n, i) => [n, a[i]]));
+  };
+  const free = (img) => { for (const k in img) if (img[k].close) img[k].close(); };
+
+  // ما تشترك فيه مراحل العالم: العناصر والأعداء
+  let shared = null;
+  function loadShared() {
+    if (!shared) shared = (async () => {
+      const m = await json('art/env/forest/meta.json');
+      return { m, img: await bitmaps('art/env/forest/', ['sprites']) };
+    })().catch((e) => { shared = null; throw e; });
+    return shared;
+  }
+
   function load(key) {
     if (sets[key]) return sets[key];
-    const set = sets[key] = { ready: false, t0: 0 };
-    const dir = `art/env/${key}/`;
+    // مرحلة واحدة في الذاكرة: صور المرحلة السابقة تُحرَّر
+    for (const k in sets) { if (sets[k].ready) free(sets[k].own); else sets[k].dropped = true; delete sets[k]; }
+    const set = sets[key] = { ready: false, failed: false };
     set.promise = (async () => {
-      const m = await (await fetch(dir + 'meta.json')).json();
-      const names = ['sky', 'mountains', 'valley', 'clouds', 'sprites', ...m.front.map((f) => f[0])];
-      const imgs = await Promise.all(names.map((n) => bitmap(dir + n + '.webp')));
-      set.img = Object.fromEntries(names.map((n, i) => [n, imgs[i]]));
-      set.m = m;
+      const [sh, m] = await Promise.all([loadShared(), json(`art/env/${key}/meta.json`)]);
+      const [front, back] = await Promise.all([
+        bitmaps(`art/env/${key}/`, m.front.map((f) => f[0])),
+        bitmaps(`art/env/forest/${m.theme}-`, ['sky', 'mountains', 'valley', 'clouds']),
+      ]);
+      set.own = Object.assign(front, back);
+      if (set.dropped) return free(set.own);
+      set.img = Object.assign({ sprites: sh.img.sprites }, set.own);
+      set.m = Object.assign({}, sh.m, m, { back: sh.m.themes[m.theme] });
       set.ready = true;
-    })().catch((e) => { console.warn('Env3D:', e.message); });
+    })().catch((e) => { set.failed = true; console.warn('Env3D:', e.message); });
     return set;
+  }
+
+  // تُحمَّل ملفات المرحلة التالية مسبقًا إلى ذاكرة المتصفح
+  async function prefetch(key) {
+    if (!LEVELS.includes(key) || sets[key]) return;
+    try {
+      const m = await json(`art/env/${key}/meta.json`);
+      for (const f of m.front) await (await fetch(`art/env/${key}/${f[0]}.webp`)).blob();
+      for (const n of ['sky', 'mountains', 'valley', 'clouds']) await (await fetch(`art/env/forest/${m.theme}-${n}.webp`)).blob();
+    } catch (e) { /* ستُجلب عند الدخول */ }
+  }
+
+  const wanted = (scene) => MODE !== '2d' && RN.Save.settings.quality > 0 && LEVELS.includes(scene.wi + '-' + scene.li);
+
+  // المشهد ينتظر الصور عند الدخول بدل أن يتبدّل شكله أثناء اللعب
+  function waiting(scene) {
+    if (scene._envOk !== undefined || !wanted(scene)) return false;
+    const set = load(scene.wi + '-' + scene.li);
+    if (set.ready) return false;
+    const now = performance.now();
+    scene._envT0 = scene._envT0 || now;
+    if (!set.failed && now - scene._envT0 < WAIT * 1000) return true;
+    scene._envOk = false; // تعذّر التحميل: الرسم القديم لبقية هذه المرحلة
+    return false;
+  }
+
+  function renderWait(ctx, time) {
+    const g = ctx.createLinearGradient(0, 0, 0, RN.VH);
+    g.addColorStop(0, '#2f7fae'); g.addColorStop(1, '#3f8f4a');
+    ctx.fillStyle = g; ctx.fillRect(-2, -2, RN.VW + 4, RN.VH + 4);
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * 6.283 + time * 3;
+      ctx.fillStyle = `rgba(255,255,255,${0.2 + i * 0.1})`;
+      ctx.beginPath(); ctx.ellipse(RN.VW / 2 + Math.cos(a) * 30, RN.VH / 2 + Math.sin(a) * 30, 9, 4.5, a + 0.7, 0, 7); ctx.fill();
+    }
   }
 
   // يعيد مجموعة الصور إن كانت صالحة لهذا المشهد الآن
   function active(scene) {
-    if (MODE === '2d' || RN.Save.settings.quality === 0) return null;
-    const key = scene.wi + '-' + scene.li;
-    if (!LEVELS.includes(key)) return null;
-    const set = load(key);
+    if (!wanted(scene) || scene._envOk === false) return null;
+    const set = load(scene.wi + '-' + scene.li);
     if (!set.ready) return null;
-    if (scene._envOk === undefined) scene._envOk = hash(scene.level) === set.m.hash;
+    if (scene._envOk === undefined) {
+      const L = scene.level, T = RN.C.T;
+      scene._envOk = hash(L) === set.m.hash;
+      // الجسور تُبنى أثناء اللعب فلا توجد في الصور: تُرسم ألواحًا
+      L._planks = new Set(Object.values(L.gates || {}).flat().filter(([x, y]) => L.tileAt(x, y) === T.EMPTY).map(([x, y]) => L.idx(x, y)));
+      if (scene._envOk) setTimeout(prefetch, 4000, scene.wi + '-' + (scene.li + 1));
+    }
     return scene._envOk ? set : null;
+  }
+
+  // بلاطات اللعب فوق الصور. يعيد true إذا تكفّل بالبلاطة
+  function renderTile(ctx, set, level, id, tx, ty, px, py, time) {
+    const T = RN.C.T;
+    switch (id) {
+      case T.SOLID: case T.GATE: case T.CLIMB: return true;
+      case T.SPIKE: return RN.Save.settings.colorMode !== 3; // اللون المميز لعمى الألوان يبقى
+      case T.PLATFORM: if (level._planks.has(level.idx(tx, ty))) sprite(ctx, set, 'plank', 0, px, py); return true;
+      case T.BREAK: sprite(ctx, set, 'break', 0, px, py); return true;
+      case T.CRUMBLE: sprite(ctx, set, 'crumble', 0, px, py); return true;
+      case T.WATER: {
+        if (level.tileAt(tx, ty - 1) === T.WATER) return true;
+        // لمعان متحرك فوق سطح الماء المصوَّر
+        for (let i = 0; i < 3; i++) {
+          const a = 0.5 + 0.5 * Math.sin(time * 1.7 + tx * 1.9 + i * 2.3);
+          ctx.fillStyle = `rgba(255,255,255,${a * 0.5})`;
+          ctx.beginPath(); ctx.ellipse(px + 16 + Math.sin(time * 0.6 + tx * 2.1 + i * 4) * 12, py + 2 - i * 13 - ((tx * 7) % 5), 9 - i * 2, 1.3, 0, 0, 7); ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(235,255,255,0.75)';
+        ctx.fillRect(px, py + 8 + Math.sin(time * 2.2 + tx * 0.8) * 1.2, 32, 1.6);
+        return true;
+      }
+      default: return false;
+    }
+  }
+
+  // أعداء الغابة: السياق مُزاح إلى منتصف قدمي العدو ومعكوس حسب اتجاهه
+  function renderEnemy(ctx, scene, e, time) {
+    const set = scene && scene._env;
+    if (!set) return false;
+    const a = e._animT || 0;
+    switch (e.type) {
+      case 'beetle': sprite(ctx, set, e.adapted ? 'beetleS' : 'beetle', a * 12, 0, 0); return true;
+      case 'wasp': sprite(ctx, set, 'wasp', a * 26, 0, 0); return true;
+      case 'hopper': sprite(ctx, set, 'hopper', e._onGround === false ? 4 + (Math.floor(a * 8) % 4) : Math.floor(a * 6) % 4, 0, 0); return true;
+      case 'plant': sprite(ctx, set, 'plant', e.state === 'snap' ? 6 + (Math.floor(a * 14) % 6) : Math.floor(a * 5) % 6, 0, 0); return true;
+      default: return false;
+    }
   }
 
   function sprite(ctx, set, name, frame, x, y, sx, sy) {
@@ -68,7 +169,7 @@
     const b = set.m.back, VW = RN.VW, VH = RN.VH;
     const span = Math.max(1, level.w * 32 - VW);
     const dy = 304 - camY;
-    ctx.drawImage(set.img.sky, 0, 0, VW, VH);
+    ctx.drawImage(set.img.sky, -2, -2, VW + 4, VH + 4);
     // كل طبقة تنزلق بقدر عرضها الزائد عن الشاشة: القريب أسرع من البعيد
     const lay = (name, ky) => {
       const r = b[name];
@@ -79,7 +180,7 @@
     for (let i = 0; i < 7; i++) {
       const c = cl[i % cl.length], w = VW + 320;
       const x = ((i * 211 + time * (3 + (i % 3)) - camX * 0.035) % w + w) % w - 290;
-      const y = -14 + ((i * 47) % 90) + dy * 0.03;
+      const y = -36 + ((i * 47) % 90) + dy * 0.03;
       ctx.drawImage(set.img.clouds, 0, c.y, c.w * 2, c.h * 2, x, y, c.w, c.h);
     }
     lay('mountains', 0.04);
@@ -125,6 +226,23 @@
       case 'box':
         sprite(ctx, set, 'box', 0, x, y + 31);
         return true;
+      case 'chest':
+        sprite(ctx, set, e.opened ? 'chestOn' : 'chestOff', 0, x, y);
+        return true;
+      case 'lever':
+        sprite(ctx, set, e.on ? 'leverOn' : 'leverOff', 0, x + 12, y + 32);
+        return true;
+      case 'powerup': {
+        if (e.taken) return true;
+        const by = y + Math.sin(time * 2.5 + e.x) * 4;
+        ctx.save();
+        ctx.fillStyle = RN.C.POWERUPS[e.kind].color;
+        ctx.font = '17px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(RN.C.POWERUPS[e.kind].icon, x, by + 1);
+        ctx.restore();
+        sprite(ctx, set, 'orb', 0, x, by);
+        return true;
+      }
       case 'plate':
         sprite(ctx, set, e.pressed ? 'plateOn' : 'plateOff', 0, x, y + 32);
         return true;
@@ -151,8 +269,8 @@
   }
 
   RN.Env3D = {
-    hash, active, load, renderBack, renderFront, renderEntity, sprite,
+    hash, active, waiting, load, renderBack, renderFront, renderEntity, renderTile, renderEnemy, renderWait,
     // يبدأ التحميل أثناء القائمة كي تكون المرحلة جاهزة عند دخولها
-    preload() { if (MODE !== '2d' && RN.Save.settings.quality > 0) LEVELS.forEach(load); },
+    preload() { if (MODE !== '2d' && RN.Save.settings.quality > 0) load(LEVELS[0]); },
   };
 })();

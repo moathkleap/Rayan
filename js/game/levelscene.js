@@ -155,6 +155,7 @@ window.RN = window.RN || {};
 
     /* ---------------- التحديث ---------------- */
     update(dt, rawDt) {
+      if (RN.Env3D.waiting(this)) return;
       RN.Achievements.update(rawDt);
       // نقر إيقاف مؤقت
       if (RN.Input.justPressed('pause') && !this.results && !this.gameOver) {
@@ -416,7 +417,9 @@ window.RN = window.RN || {};
     /* ---------------- الرسم ---------------- */
     render(ctx) {
       const time = RN.Engine.time;
+      if (RN.Env3D.waiting(this)) { RN.Env3D.renderWait(ctx, time); return; }
       const env = this._env = RN.Env3D.active(this);
+      if (env) { ctx.beginPath(); ctx.rect(0, 0, RN.VW, RN.VH); ctx.clip(); } // لا شيء خارج حدود المشهد (يُلغيه المحرك بعد الرسم)
       if (env) {
         RN.Env3D.renderBack(ctx, env, this.level, this.camX, this.camY, time);
         this.bg.renderLife(ctx, this.camX, time);
@@ -424,7 +427,7 @@ window.RN = window.RN || {};
       } else {
         this.bg.render(ctx, this.camX, this.camY, time);
       }
-      this.level.renderTiles(ctx, this.camX, this.camY, time, !!env);
+      this.level.renderTiles(ctx, this.camX, this.camY, time, env);
       RN.Entities.render(this, ctx, this.camX, this.camY, time);
       for (const e of this.enemies) e.render(ctx, this.camX, this.camY, time);
       if (this.boss) this.boss.render(ctx, this.camX, this.camY, time);

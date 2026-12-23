@@ -1,5 +1,5 @@
 /* Rayan & Naya — Service Worker: تشغيل دون اتصال مع تحديث تلقائي */
-const CACHE = 'rayan-naya-v7';
+const CACHE = 'rayan-naya-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -37,7 +37,14 @@ const ASSETS = [
   './art/3d/naya.bin',
   './art/3d/naya.webp',
   './art/3d/naya-lid.webp',
-  './art/env/0-0/clouds.webp',
+  // بقية المراحل تُحفظ عند أول دخول إليها
+  './art/env/forest/meta.json',
+  './art/env/forest/sprites.webp',
+  './art/env/forest/day-sky.webp',
+  './art/env/forest/day-mountains.webp',
+  './art/env/forest/day-valley.webp',
+  './art/env/forest/day-clouds.webp',
+  './art/env/0-0/meta.json',
   './art/env/0-0/g0.webp',
   './art/env/0-0/g1.webp',
   './art/env/0-0/g2.webp',
@@ -46,11 +53,6 @@ const ASSETS = [
   './art/env/0-0/g5.webp',
   './art/env/0-0/g6.webp',
   './art/env/0-0/g7.webp',
-  './art/env/0-0/meta.json',
-  './art/env/0-0/mountains.webp',
-  './art/env/0-0/sky.webp',
-  './art/env/0-0/sprites.webp',
-  './art/env/0-0/valley.webp',
   './js/vendor/three/three.custom.min.js',
 ];
 

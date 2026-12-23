@@ -464,8 +464,8 @@ window.RN = window.RN || {};
         for (let tx = x0; tx <= x1; tx++) {
           const id = this.tiles[this.idx(tx, ty)];
           if (id === t.EMPTY) continue;
-          if (baked && (id === t.SOLID || id === t.PLATFORM || id === t.GATE)) continue; // ضمن صور البيئة
           const px = tx * 32 - camX, py = ty * 32 - camY;
+          if (baked && RN.Env3D.renderTile(ctx, baked, this, id, tx, ty, px, py, time)) continue;
           const above = this.tileAt(tx, ty - 1);
           const hv = this._hash(tx, ty);
           const variant = Math.floor(hv * 4) % 4;
