@@ -240,8 +240,7 @@ const spider=(p)=>{p={y:35,dx:0,pitch:0,sq:0,mood:'n',mouth:.25,yaw:-.62,lift:0,
  fur(Hd,[0,0,0],[19,17.5,19.5],1700,4.2,(N,h)=>N.x>.35&&N.y<.1?mix(PAL.head1,'#ecdcff',Math.min(1,.35+N.x*.5+(h-.5)*.3)):mix(PAL.head0,PAL.head1,.4+N.y*.45+(h-.5)*.3),[-1,1].flatMap(k=>[[k*.42+.1,.2,.45],[k*1.02+.1,.52,.27]].map(([a,e,d])=>[V(Math.cos(e)*Math.cos(a),Math.sin(e),Math.cos(e)*Math.sin(a)),d])));
  const wh=std({color:'#ffffff',roughness:.18}),bk=std({color:'#190f1c',roughness:.12}),hi=new THREE.MeshBasicMaterial({color:'#fff',toneMapped:false}),dz=p.mood==='d',ir=std({color:PAL.iris,roughness:.25,emissive:PAL.iris,emissiveIntensity:.25});
  const eye=(az,el,r)=>{const g=new THREE.Group();const n=V(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az));g.position.set(n.x*18.5,n.y*17,n.z*19);const look=n.clone().add(V(.9,-.05,.35)).normalize();g.quaternion.setFromUnitVectors(Z,look);Hd.add(g);g.scale.set(r,r*1.08,r*.72);
-  mk(g,sph,dz?std({color:'#ffe9a0',emissive:'#ffb800',emissiveIntensity:.55,roughness:.3}):wh);mk(g,sph,dz?std({color:'#ffe9a0'}):wh,0,0,0,.965).rotation.set(.4,.13,.7); // بطانة تسد الثقوب الدقيقة بين مثلثات الكرة
-  if(dz){const d=mk(g,new THREE.CircleGeometry(.86,28),new THREE.MeshBasicMaterial({map:spiral,toneMapped:false}),0,0,1.02);d.rotation.z=(p.spin||0)*(az>0?1:-1)}else{mk(g,sph,ir,.05,-.02,.42,.74,.76,.62);mk(g,sph,bk,.07,-.02,.62,.54,.57,.48);mk(g,sph,hi,-.16,.3,1.02,.2,.2,.1);mk(g,sph,hi,.27,-.24,1.03,.1,.1,.06)}
+  mk(g,sph,dz?std({color:'#ffe9a0',emissive:'#ffb800',emissiveIntensity:.55,roughness:.3}):wh);if(dz){const d=mk(g,new THREE.CircleGeometry(.86,28),new THREE.MeshBasicMaterial({map:spiral,toneMapped:false}),0,0,1.02);d.rotation.z=(p.spin||0)*(az>0?1:-1)}else{mk(g,sph,ir,.05,-.02,.42,.74,.76,.62);mk(g,sph,bk,.07,-.02,.62,.54,.57,.48);mk(g,sph,hi,-.16,.3,1.02,.2,.2,.1);mk(g,sph,hi,.27,-.24,1.03,.1,.1,.06)}
   return g};
  for(const k of[-1,1]){eye(k*.42+.1,.2,7.6);eye(k*1.02+.1,.52,3.9)}
  // حاجبان مشاكسان
@@ -265,8 +264,8 @@ const POSES={
  drop:[1,()=>({y:30,pitch:-.08,mood:'a',mouth:1,foot:i=>[i?0:-14,i?44:50,i?6:22],knee:2})],
  stun:[8,t=>({y:21+S1(t*PI2)*1.2,sq:.06,mood:'d',mouth:.45,nod:S1(t*PI2)*.12,spin:-t*PI2,stars:t*PI2/5,foot:i=>[i<2?6:-6,0,8],knee:-7})],
 };
-const meta={};const cv=document.createElement('canvas');cv.width=4*W*K;cv.height=8*H*K;const g=cv.getContext('2d');let n=0;
-for(const nm in POSES){const[f,fn]=POSES[nm];meta[nm]=[];for(let i=0;i<f;i++){while(SP.children.length>4)SP.remove(SP.children[4]);S=SP;spider(fn(i/f));g.drawImage(shoot(SP,cam,W*K,H*K),(n%4)*W*K,(n/4|0)*H*K);meta[nm].push([(n%4)*W*K,(n/4|0)*H*K]);n++}
+const meta={};const cv=document.createElement('canvas');cv.width=4*W*K;cv.height=8*H*K;const g=cv.getContext('2d');g.imageSmoothingQuality='high';/* تصوير بثلاثة أضعاف ثم تصغير: يزيل نقاط التصوير وينعّم الفرو */let n=0;
+for(const nm in POSES){const[f,fn]=POSES[nm];meta[nm]=[];for(let i=0;i<f;i++){while(SP.children.length>4)SP.remove(SP.children[4]);S=SP;spider(fn(i/f));g.drawImage(shoot(SP,cam,W*K*3,H*K*3),(n%4)*W*K,(n/4|0)*H*K,W*K,H*K);meta[nm].push([(n%4)*W*K,(n/4|0)*H*K]);n++}
 }
 const o=document.createElement('canvas');o.width=4*W*K;o.height=Math.ceil(n/4)*H*K;o.getContext('2d').drawImage(cv,0,0);return{url:blobURL(o,.9),meta:{w:W,h:H,ax:AX,ay:AY,K,fr:meta}}};
 window.done=true;
