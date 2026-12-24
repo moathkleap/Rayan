@@ -6,7 +6,7 @@
    والعمل: <رقم العالم>-<shared|boss|مرحلة>، مثل 0-shared 0-boss 1-3 */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
 const [, , THREE_DIR, ...JOBS] = process.argv, ROOT = path.resolve(__dirname, '../..'), ART = path.join(ROOT, 'art/env');
-const WORLDS = [{ dir: 'forest', page: 'bake-page.js' }, { dir: 'desert', page: 'desert-page.js' }, { dir: 'ice', page: 'ice-page.js' }, { dir: 'lava', page: 'lava-page.js' }, { dir: 'sky', page: 'sky-page.js' }];
+const WORLDS = [{ dir: 'forest', page: 'bake-page.js' }, { dir: 'desert', page: 'desert-page.js' }, { dir: 'ice', page: 'ice-page.js' }, { dir: 'lava', page: 'lava-page.js' }, { dir: 'sky', page: 'sky-page.js', light: 'storm' }];
 const THEMES = ['day', 'gold', 'eve', 'storm'];
 const LEVEL_THEME = ['day', 'day', 'gold', 'gold', 'eve', 'eve', 'storm', 'storm'];
 const MIME = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
@@ -45,7 +45,7 @@ const save = (dir, n, u) => fs.writeFileSync(path.join(dir, n + '.webp'), Buffer
     const [w, job] = name.split('-'), world = WORLDS[w], levels = all[w], page = 'page=' + world.page, L = (i) => `level=/level${w}-${i}.json&${page}`;
     if (job === 'boss') {
       const dir = path.join(ART, world.dir); fs.mkdirSync(dir, { recursive: true });
-      const p = await open(L(7) + '&what=boss&theme=day'), o = await p.evaluate('bakeBoss()');
+      const p = await open(L(7) + '&what=boss&theme=' + (world.light || 'day')), o = await p.evaluate('bakeBoss()');
       save(dir, 'boss', o.url); fs.writeFileSync(path.join(dir, 'boss.json'), JSON.stringify(o.meta)); await p.close();
     } else if (job === 'shared') {
       const dir = path.join(ART, world.dir); fs.mkdirSync(dir, { recursive: true });

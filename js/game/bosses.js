@@ -86,6 +86,7 @@ window.RN = window.RN || {};
       if (this.hp <= 0) {
         this.dead = true;
         this.dying = 2.5;
+        scene.windX = 0;
         RN.Audio.sfx('explosion');
         RN.Engine.doShake(12);
         RN.Engine.doFlash('#ffffff', 0.7);
@@ -412,8 +413,8 @@ window.RN = window.RN || {};
           }
           break;
         case 'gust': // رياح دافعة
-          scene.windX = this.dir * -260;
-          scene.particles.spawn({ x: RN.VW + scene.camX, y: U.rand(0, RN.VH) + scene.camY, vx: -400, vy: 0, color: 'rgba(255,255,255,0.5)', size: 8, life: 0.5 });
+          scene.windX = this.dir * 260; // يدفع اللاعب بعيدًا عنه
+          scene.particles.spawn({ x: (this.dir > 0 ? 0 : RN.VW) + scene.camX, y: U.rand(0, RN.VH) + scene.camY, vx: this.dir * 400, vy: 0, color: 'rgba(255,255,255,0.5)', size: 8, life: 0.5 });
           if (this.timer <= 0) { scene.windX = 0; this.state = 'tele'; this.timer = 0.8; }
           break;
         case 'dive': // انقضاض ثم إجهاد
@@ -786,6 +787,7 @@ window.RN = window.RN || {};
       if (this._telegraph) {
         const tg = this._telegraph;
         for (const ex of tg.xs) {
+          if (tg.kind === 'bolt' && RN.Env3D.renderBoltWarn(ctx, RN.Engine.scene, ex - camX, this.groundY - camY, time)) continue;
           if (tg.kind === 'erupt' && RN.Env3D.renderFireWarn(ctx, RN.Engine.scene, ex - camX, this.groundY - camY, time)) continue;
           ctx.globalAlpha = 0.35 + Math.sin(time * 12) * 0.2;
           ctx.fillStyle = tg.kind === 'bolt' ? '#ffe14a' : '#ff6a2a';

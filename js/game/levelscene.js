@@ -438,6 +438,7 @@ window.RN = window.RN || {};
       for (const h of this.hazards) {
         if (h.kind === 'fire' && RN.Env3D.renderFire(ctx, this, h, this.camX, this.camY, time)) continue;
         if (h.delay > 0) continue;
+        if (h.kind === 'bolt' && RN.Env3D.renderBolt(ctx, this, h, this.camX, this.camY, time)) continue;
         const hx = h.x - this.camX, hy = h.y - this.camY;
         if (h.kind === 'fire') {
           const fl = Math.sin(time * 20) * 4;
