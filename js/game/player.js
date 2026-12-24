@@ -8,6 +8,13 @@ window.RN = window.RN || {};
 (function () {
   const U = RN.U;
 
+  // سلسلة ضربات السيف. الزعماء يتلقون زيادة أخف كي تبقى المواجهة ممتعة
+  const COMBO = [
+    { dur: 0.22, dmg: 1, boss: 1, reach: 66 },
+    { dur: 0.27, dmg: 2, boss: 1.5, reach: 72 },
+    { dur: 0.46, dmg: 3, boss: 2, reach: 78, around: true },
+  ];
+
   class Player {
     constructor(x, y) {
       this.x = x; this.y = y;
@@ -33,6 +40,10 @@ window.RN = window.RN || {};
       this.attackT = 0;
       this.attackCd = 0;
       this.attacking = false;
+      this.attackDur = 0.22;
+      this.combo = 0;       // رقم الضربة الحالية في السلسلة (1–3)
+      this._comboT = 0;     // المهلة المتاحة لمتابعة السلسلة
+      this._comboQ = 0;     // ضغطات محفوظة أثناء الضربة
       this.slamming = false;
       this.gliding = false;
       this.climbing = false;
@@ -263,40 +274,27 @@ window.RN = window.RN || {};
         this.vx = 0;
       }
 
-      /* ---- الهجوم ---- */
+      /* ---- الهجوم: ضغطة ضربة، ضغطتان ضربة أقوى، ثلاث ضغطات دورة كاملة ---- */
       this.attacking = false;
+      const tap = inp.justPressed('attack') && !this.slamming && !inp.down('down');
       if (this.attackT > 0) {
+        // الضغط أثناء الضربة يُحفظ، فتأتي التالية فور انتهائها
+        if (tap && this.combo + this._comboQ < COMBO.length) this._comboQ++;
         this.attackT -= dt;
         this.attacking = this.attackT > 0.05;
-        // صندوق ضرر أمام اللاعب
-        if (this.attacking) {
-          const dmg = (this.powerups.power2x > 0 ? 2 : 1) * (this.powerups.lightning > 0 ? 2 : 1);
-          const hb = { x: this.x + this.w / 2 + (this.facing > 0 ? 2 : -44), y: this.y - 4, w: 42, h: this.h + 8 };
-          // صندوق ضرر ممتد للأعلى للأعداء فقط: قوس السيف المرئي يصل فوق صندوق
-          // الفيزياء (الشخصية مرسومة أطول منه)، بينما يبقى كسر البلاطات على hb.
-          const swingHb = { x: hb.x, y: this.y - 26, w: hb.w, h: this.h + 30 };
-          for (const e of scene.enemies) {
-            if (!e.dead && !e._hitBySwing && U.aabb(swingHb, e.box())) {
-              e._hitBySwing = true;
-              e.hurt(scene, dmg, this.facing, false);
-              if (this.powerups.freeze > 0) e.frozen = 2.5;
-            }
+        if (this.attacking) this._swing(scene);
+        if (this.attackT <= 0) {
+          if (this._comboQ > 0) this._startSwing(scene, this.combo + 1, this._comboQ - 1);
+          else {
+            const last = this.combo === COMBO.length, fast = this.powerups.lightning > 0;
+            this._comboT = last ? 0 : 0.32;
+            this.attackCd = (last ? 0.32 : 0.16) * (fast ? 0.3 : 1);
           }
-          if (scene.boss && !scene.boss.dead && U.aabb(swingHb, scene.boss.hitbox())) {
-            if (!scene.boss._hitBySwing) {
-              scene.boss._hitBySwing = true;
-              scene.boss.hurt(scene, dmg);
-            }
-          }
-          // كسر البلاطات
-          this._breakTiles(scene, hb);
         }
-      } else if (inp.justPressed('attack') && this.attackCd <= 0 && !this.slamming && !inp.down('down')) {
-        this.attackT = 0.22;
-        this.attackCd = this.powerups.lightning > 0 ? 0.25 : 0.38;
-        RN.Audio.sfx('hit');
-        for (const e of scene.enemies) e._hitBySwing = false;
-        if (scene.boss) scene.boss._hitBySwing = false;
+      } else {
+        if (this._comboT > 0) this._comboT -= dt;
+        if (tap && this._comboT > 0) this._startSwing(scene, this.combo + 1, 0);
+        else if (tap && this.attackCd <= 0) this._startSwing(scene, 1, 0);
       }
 
       /* ---- قذيفة الطاقة ---- */
@@ -344,6 +342,52 @@ window.RN = window.RN || {};
           scene.particles.spawn({ x: this.x + this.w / 2 - this.facing * 8, y: this.y + this.h - 2, vx: -this.facing * 40, vy: -20, color: 'rgba(180,170,150,0.6)', size: 2.5, life: 0.35 });
         }
       }
+    }
+
+    _startSwing(scene, step, queued) {
+      this.combo = step;
+      this._comboQ = queued;
+      this._comboT = 0;
+      this.attackDur = COMBO[step - 1].dur * (this.powerups.lightning > 0 ? 0.8 : 1);
+      this.attackT = this.attackDur;
+      RN.Audio.sfx(step === 1 ? 'hit' : 'dash');
+      if (step === COMBO.length) RN.Audio.sfx('stomp');
+      for (const e of scene.enemies) e._hitBySwing = false;
+      if (scene.boss) scene.boss._hitBySwing = false;
+    }
+
+    // صندوق ضرر أمام اللاعب بطول السيف، والدورة الكاملة تصيب من الجهتين
+    _swing(scene) {
+      const c = COMBO[this.combo - 1], mid = this.x + this.w / 2;
+      const mul = (this.powerups.power2x > 0 ? 2 : 1) * (this.powerups.lightning > 0 ? 2 : 1);
+      const hb = { x: this.facing > 0 ? mid + 2 : mid - 2 - c.reach, y: this.y - 4, w: c.reach, h: this.h + 8 };
+      // صندوق ضرر ممتد للأعلى للأعداء فقط: قوس السيف المرئي يصل فوق صندوق
+      // الفيزياء (الشخصية مرسومة أطول منه)، بينما يبقى كسر البلاطات على hb.
+      const swingHb = { x: c.around ? mid - c.reach : hb.x, y: this.y - 30, w: c.around ? c.reach * 2 : c.reach, h: this.h + 34 };
+      let landed = null;
+      for (const e of scene.enemies) {
+        if (!e.dead && !e._hitBySwing && U.aabb(swingHb, e.box())) {
+          e._hitBySwing = true;
+          landed = e;
+          const dir = c.around ? Math.sign(e.x + e.w / 2 - mid) || this.facing : this.facing;
+          e.hurt(scene, c.dmg * mul, dir, false);
+          if (this.combo > 1 && !e.dead) e.vx = dir * (90 + this.combo * 60); // الأقوى يدفع أبعد
+          if (this.powerups.freeze > 0) e.frozen = 2.5;
+        }
+      }
+      const boss = scene.boss;
+      if (boss && !boss.dead && !boss._hitBySwing && U.aabb(swingHb, boss.hitbox())) {
+        boss._hitBySwing = true;
+        landed = boss;
+        boss.hurt(scene, c.boss * mul);
+      }
+      if (landed && this.combo > 1) {
+        const last = this.combo === COMBO.length;
+        RN.Engine.doShake(last ? 5 : 2);
+        scene.particles.burst(U.clamp(landed.x + landed.w / 2, swingHb.x, swingHb.x + swingHb.w), landed.y + landed.h / 2, last ? 16 : 8,
+          { color: last ? '#ffd45a' : '#a8c8ff', speed: last ? 230 : 160, size: 3, life: 0.45, glow: true, shape: 'star', vr: 8 });
+      }
+      this._breakTiles(scene, hb);
     }
 
     _breakTiles(scene, hb) {
@@ -470,10 +514,12 @@ window.RN = window.RN || {};
         invincible: this.powerups.invincible > 0,
         power2x: this.powerups.power2x > 0,
         scale: RN.Chars.RAYAN_SCALE,
+        combo: this.combo,
         lookX: 0.7,
         lookY: this.vy < -100 ? -0.5 : this.vy > 200 ? 0.6 : 0,
       };
-      const t = state === 'attack' ? (0.22 - this.attackT) : this.animT;
+      // زمن الضربة موحّد على 0.22 مهما كان طولها الفعلي
+      const t = state === 'attack' ? (1 - this.attackT / this.attackDur) * 0.22 : this.animT;
       // ظل ناعم
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath();

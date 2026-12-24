@@ -124,9 +124,10 @@ window.RN = window.RN || {};
      ريان
      ============================================================ */
   function drawRayan(ctx, x, y, state, t, facing, outfit, fx) {
-    const p = rayanPose(state, t);
-    const o = outfit || RN.C.OUTFITS.explorer;
     fx = fx || {};
+    // الضربة الثانية في السلسلة من الأسفل إلى الأعلى
+    const p = rayanPose(state, state === 'attack' && fx.combo === 2 ? 0.22 - t : t);
+    const o = outfit || RN.C.OUTFITS.explorer;
     const scaleY = fx.scale || RAYAN_SCALE;          // الطول (المقياس الرأسي)
     const scaleX = fx.scaleX || scaleY * RAYAN_SLIM; // العرض (أنحف)
     ctx.save();
@@ -397,13 +398,13 @@ window.RN = window.RN || {};
     // شفرة الطاقة عند الهجوم
     if (front && p.armPose === 'swing') {
       ctx.globalCompositeOperation = 'screen';
-      const grad = ctx.createLinearGradient(0, 16, 0, 46);
-      grad.addColorStop(0, fx && fx.power2x ? 'rgba(255,90,138,0.95)' : 'rgba(90,216,255,0.95)');
+      const grad = ctx.createLinearGradient(0, 16, 0, 62);
+      grad.addColorStop(0, fx && fx.power2x ? 'rgba(255,90,138,0.95)' : fx && fx.combo === 3 ? 'rgba(255,196,70,0.95)' : 'rgba(90,216,255,0.95)');
       grad.addColorStop(1, 'rgba(90,216,255,0)');
       ctx.strokeStyle = grad; ctx.lineWidth = 8;
-      ctx.beginPath(); ctx.moveTo(0.1, 17); ctx.lineTo(0.1, 44); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0.1, 17); ctx.lineTo(0.1, 60); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(0.1, 17); ctx.lineTo(0.1, 39); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0.1, 17); ctx.lineTo(0.1, 54); ctx.stroke();
       ctx.globalCompositeOperation = 'source-over';
     }
     ctx.restore();

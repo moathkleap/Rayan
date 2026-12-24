@@ -25,7 +25,7 @@ const MODE = new URLSearchParams(location.search).get('rayan');
    الوضعيات — نفس أسماء الحالات والإيقاع في characters.js
    الزاوية الموجبة للخلف، السالبة للأمام. A = الجهة الأقرب للكاميرا
    ============================================================ */
-function pose3D(state, t) {
+function pose3D(state, t, combo) {
   const p = {
     hipA: 0, hipB: 0, kneeA: 0.06, kneeB: 0.06, shA: 0, shB: 0, elA: -0.25, elB: -0.25,
     outA: 0.14, outB: 0.14, lean: 0, twist: 0, nod: 0, tilt: 0, lift: 0, yaw: 0.62, breath: 0,
@@ -71,7 +71,15 @@ function pose3D(state, t) {
       Object.assign(p, { hipA: -1.5, kneeA: 0.3, hipB: -1.2, kneeB: 1.5, shA: 0.8, shB: 0.4, lean: -0.5, nod: 0.4, yaw: 1.1 }); break;
     case 'attack': {
       const k = clamp(t / 0.22, 0, 1), e = 1 - (1 - k) ** 2;
-      Object.assign(p, { shA: -2.7 + e * 1.25, elA: -0.35 + e * 0.3, outA: 0.05 + (1 - e) * 0.55, shB: 0.6, elB: -1.1, twist: 0.5 - e * 0.9, lean: 0.05 + 0.2 * e, hipA: -0.5, kneeA: 0.5, hipB: 0.45, kneeB: 0.25, yaw: 0.95 }); break;
+      if (combo === 2) { // من الأسفل إلى الأعلى مع دفعة من الجسم
+        Object.assign(p, { shA: -0.75 - e * 2.1, elA: -0.25 * (1 - e), outA: 0.1 + e * 0.15, shB: 0.9 - e * 0.5, elB: -1.2, twist: -0.55 + e * 1.1, lean: 0.32 - 0.36 * e, hipA: -0.75, kneeA: 0.95 - e * 0.6, hipB: 0.55, kneeB: 0.35, yaw: 0.95, nod: -0.15 * e });
+      } else if (combo === 3) { // دورة كاملة والسيف ممدود
+        const w = clamp((k - 0.16) / 0.62, 0, 1), turn = w * w * (3 - 2 * w) * PI * 2;
+        Object.assign(p, { spin: turn, shA: -1.5 + 0.4 * cos(1 - turn), elA: -0.05, outA: 0, shB: 0.9, outB: 0.5, elB: -0.8, twist: k < 0.16 ? 0.5 : 0, lean: 0.14, hipA: -0.6, kneeA: 0.85, hipB: 0.5, kneeB: 0.65, yaw: 1 });
+      } else {
+        Object.assign(p, { shA: -2.8 + e * 1.75, elA: -0.35 + e * 0.3, outA: 0.05 + (1 - e) * 0.4, shB: 0.6, elB: -1.1, twist: 0.5 - e * 0.9, lean: 0.05 + 0.2 * e, hipA: -0.5, kneeA: 0.5, hipB: 0.45, kneeB: 0.25, yaw: 0.95 });
+      }
+      break;
     }
     case 'shoot':
       Object.assign(p, { shA: -1.45, elA: -0.05, outA: 0, shB: 0.4, elB: -1.2, hipA: -0.35, kneeA: 0.35, hipB: 0.35, kneeB: 0.2, lean: 0.06, yaw: 1.05 }); break;
@@ -247,10 +255,10 @@ const SMOOTH = ['hipA', 'hipB', 'kneeA', 'kneeB', 'shA', 'shB', 'elA', 'elB', 'o
 // نبعد الذراع عن الجسم وهي متدلية، وعن الوجه وهي مرفوعة
 const clear = (sh, k) => { const c = cos(sh); return c > 0 ? k * c : -c * 0.45; };
 
-function applyPose(state, t, facing, dt) {
-  const p = pose3D(state, t);
+function applyPose(state, t, facing, dt, combo) {
+  const p = pose3D(state, t, combo);
   const snap = !cur.p || dt > 0.3;
-  const rate = state === 'attack' || state === 'hurt' || state === 'dash' ? 38 : 20;
+  const rate = state === 'attack' ? 60 : state === 'hurt' || state === 'dash' ? 38 : 20;
   const k = snap ? 1 : 1 - exp(-dt * rate);
   if (snap) cur.p = { ...p };
   // عند تغيير الاتجاه تتبدل الجهة القريبة، فنبدّل القيم المنعّمة معها
@@ -263,7 +271,7 @@ function applyPose(state, t, facing, dt) {
   cur.yaw = snap ? p.yaw * facing : lerp(cur.yaw, p.yaw * facing, 1 - exp(-dt * 14));
 
   const near = facing > 0 ? 'R' : 'L', far = facing > 0 ? 'L' : 'R', B = rig.B;
-  rig.root.rotation.y = cur.yaw;
+  rig.root.rotation.y = cur.yaw - (p.spin || 0) * facing;
   B.torso.rotation.set(c.lean, c.twist * facing, 0);
   B.torso.scale.set(1 + c.breath * 0.01, 1 + c.breath * 0.008, 1 + c.breath * 0.025);
   setArm(rig.arms[near], c.shA, c.outA + clear(c.shA, 0.2), c.elA, 0);
@@ -367,7 +375,7 @@ const api = {
     cur.time = now;
     watchPerf(dt);
     const sc = fx.scale || RN.Chars.RAYAN_SCALE;
-    applyPose(state, t, facing, dt);
+    applyPose(state, t, facing, dt, fx.combo);
     ctx.save();
     if (fx.shield) {
       const g = ctx.createRadialGradient(x, y - 31 * sc, 10 * sc, x, y - 31 * sc, 40 * sc);
@@ -378,27 +386,65 @@ const api = {
       ctx.beginPath(); ctx.arc(x, y - 31 * sc, 40 * sc, 0, 7); ctx.fill();
     }
     if (fx.invincible) ctx.globalAlpha *= 0.92 + sin(t * 20) * 0.08;
+    const held = state === 'attack';
+    if (held) trackSword(rig.arms[facing > 0 ? 'R' : 'L'].hand, now, fx.combo);
+    const sword = (behind) => { ctx.save(); ctx.translate(x, y); drawSword(ctx, sc, now, held, fx.combo, fx.power2x, behind); ctx.restore(); };
+    sword(true);
     blit(ctx, x, y, sc, rig, facing > 0 ? 1 : -1);
-    if (state === 'attack') { ctx.translate(x, y); blade(ctx, rig.arms[facing > 0 ? 'R' : 'L'].hand, sc, fx.power2x); }
+    sword(false);
     ctx.restore();
   },
 };
 
-// شفرة الطاقة: تُرسم على لوحة اللعبة كي يعمل التوهج فوق الخلفية
-function blade(ctx, hand, sc, power) {
-  const a = tmpV.set(0, -2, 0).applyMatrix4(hand.matrixWorld);
-  const b = tmpV2.set(0, -30, 0).applyMatrix4(hand.matrixWorld);
-  const g = ctx.createLinearGradient(a.x * sc, -a.y * sc, b.x * sc, -b.y * sc);
-  const c = power ? '255,90,138' : '90,216,255';
-  g.addColorStop(0, `rgba(${c},0.95)`); g.addColorStop(1, `rgba(${c},0)`);
-  ctx.globalCompositeOperation = 'screen';
-  ctx.lineCap = 'round';
-  for (const [style, w] of [[g, 10], ['rgba(255,255,255,0.9)', 3]]) {
-    ctx.strokeStyle = style; ctx.lineWidth = w * sc * 0.8;
-    ctx.beginPath(); ctx.moveTo(a.x * sc, -a.y * sc);
-    const e = w > 5 ? 1 : 0.8;
-    ctx.lineTo(lerp(a.x, b.x, e) * sc, -lerp(a.y, b.y, e) * sc); ctx.stroke();
+/* ---- سيف الطاقة ----
+   يُرسم على لوحة اللعبة كي يعمل التوهج فوق الخلفية، وخلفه أثر الضربة.
+   ما كان خلف جسم ريان (في الدورة الكاملة) يُرسم قبله */
+const BLADE = 46, TRAIL = 0.13;
+const TINT = { 1: ['90,216,255', '#2f9fe0'], 2: ['120,160,255', '#4a68e8'], 3: ['255,190,70', '#f08a20'], p: ['255,90,138', '#e03a78'] };
+const trail = [];
+function project(v) { const k = DIST / (DIST - v.z); return [v.x * k, -(VIEW_CY + (v.y - VIEW_CY) * k), v.z]; }
+let lastCombo = 0;
+function trackSword(hand, now, combo) {
+  rig.root.updateMatrixWorld(true);
+  if (combo !== lastCombo || (trail.length && now - trail[trail.length - 1].t > 90)) trail.length = 0;
+  lastCombo = combo;
+  trail.push({ t: now, a: project(tmpV.set(0, -4, 0).applyMatrix4(hand.matrixWorld)), b: project(tmpV.set(0, -BLADE, 0).applyMatrix4(hand.matrixWorld)) });
+}
+function drawSword(ctx, sc, now, held, combo, power, behind) {
+  while (trail.length && now - trail[0].t > TRAIL * 1000) trail.shift();
+  if (!trail.length) return;
+  const [rgb, edge] = TINT[power ? 'p' : combo] || TINT[1];
+  const back = (s) => (s.a[2] + s.b[2]) / 2 < -4;
+  ctx.save();
+  ctx.scale(sc, sc);
+  for (let i = 1; i < trail.length; i++) {
+    const p = trail[i - 1], q = trail[i];
+    if (back(q) !== behind) continue;
+    const at = (s, k) => [lerp(s.a[0], s.b[0], k), lerp(s.a[1], s.b[1], k)];
+    const f = 1 - (now - q.t) / (TRAIL * 1000);
+    for (const [k, al] of [[0.3, 0.22], [0.62, 0.34], [0.88, 0.6]]) {
+      ctx.fillStyle = `rgba(${rgb},${al * f})`;
+      ctx.beginPath(); ctx.moveTo(...at(p, k)); ctx.lineTo(...at(p, 1)); ctx.lineTo(...at(q, 1)); ctx.lineTo(...at(q, k)); ctx.fill();
+    }
   }
+  const s = trail[trail.length - 1];
+  if (held && back(s) === behind) {
+    const dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], len = max(1, Math.hypot(dx, dy));
+    ctx.translate(s.a[0], s.a[1]); ctx.rotate(Math.atan2(dy, dx));
+    const shape = (w, over) => { ctx.beginPath(); ctx.moveTo(1, -w); ctx.lineTo(len * 0.84, -w * 0.8); ctx.lineTo(len + over, 0); ctx.lineTo(len * 0.84, w * 0.8); ctx.lineTo(1, w); ctx.closePath(); };
+    ctx.fillStyle = `rgba(${rgb},0.28)`; shape(6.2, 5); ctx.fill();
+    ctx.fillStyle = `rgba(${rgb},0.5)`; shape(4, 2.5); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    const g = ctx.createLinearGradient(0, -2.4, 0, 2.4);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.48, `rgb(${rgb})`); g.addColorStop(0.52, '#eef8ff'); g.addColorStop(1, edge);
+    ctx.fillStyle = g; ctx.strokeStyle = edge; ctx.lineWidth = 0.5; shape(2.3, 0); ctx.fill(); ctx.stroke();
+    // المقبض والواقية
+    ctx.fillStyle = '#5a3420'; ctx.fillRect(-6, -1.3, 6, 2.6);
+    ctx.fillStyle = '#f2b632'; ctx.strokeStyle = '#9a6412';
+    ctx.beginPath(); ctx.roundRect(-0.6, -5, 2.4, 10, 1.1); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-6.6, 0, 1.7, 0, 7); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
 }
 
 // يحل محل الرسم المتجهي، ويبقى الرسم المتجهي لما لا يدعمه المجسم

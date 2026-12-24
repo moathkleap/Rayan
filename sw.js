@@ -1,5 +1,5 @@
 /* Rayan & Naya — Service Worker: تشغيل دون اتصال مع تحديث تلقائي */
-const CACHE = 'rayan-naya-v16';
+const CACHE = 'rayan-naya-v17';
 const ASSETS = [
   './',
   './index.html',

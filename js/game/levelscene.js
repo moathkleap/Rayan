@@ -530,13 +530,17 @@ window.RN = window.RN || {};
         ctx.fillRect(0, RN.VH - 60, RN.VW, 60);
         const a = Math.min(1, (3 - this.bossIntroT) * 1.5);
         ctx.globalAlpha = a;
+        // الاسم والعبارة أعلى الشاشة فوق رأس الزعيم، على شريط داكن ناعم كي يُقرآ بوضوح
+        const band = ctx.createLinearGradient(0, 60, 0, 172);
+        band.addColorStop(0, 'rgba(8,4,20,0.72)'); band.addColorStop(0.6, 'rgba(8,4,20,0.5)'); band.addColorStop(1, 'rgba(8,4,20,0)');
+        ctx.fillStyle = band; ctx.fillRect(0, 60, RN.VW, 112);
         ctx.fillStyle = '#ff5a5a';
         ctx.font = `bold ${RN.UI.fontPx(38)}px sans-serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(RN.t('bosses')[this.wi], RN.VW / 2, RN.VH / 2 - 40);
+        ctx.fillText(RN.t('bosses')[this.wi], RN.VW / 2, 90);
         ctx.fillStyle = '#ffffff';
         ctx.font = `bold ${RN.UI.fontPx(20)}px sans-serif`;
-        ctx.fillText(RN.t('bossIntro'), RN.VW / 2, RN.VH / 2 + 10);
+        ctx.fillText(RN.t('bossIntro'), RN.VW / 2, 132);
         ctx.globalAlpha = 1;
       }
 
