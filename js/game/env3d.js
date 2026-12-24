@@ -11,6 +11,7 @@
     { dir: 'forest', boss: '0-7', wait: ['#2f7fae', '#3f8f4a'] },
     { dir: 'desert', boss: '1-7', wait: ['#3b8fd0', '#e0a552'] },
     { dir: 'ice', boss: '2-7', wait: ['#2f7fd0', '#bfe0f8'] },
+    { dir: 'lava', wait: ['#6a3a86', '#f08a5a'] },
   ];
   const LEVELS = WORLDS.flatMap((_, w) => [0, 1, 2, 3, 4, 5, 6, 7].map((l) => w + '-' + l));
   const worldOf = (key) => WORLDS[key.split('-')[0]];
@@ -158,6 +159,22 @@
         ctx.fillRect(px, py + 8 + Math.sin(time * 2.2 + tx * 0.8) * 1.2, 32, 1.6);
         return true;
       }
+      case T.LAVA: {
+        if (level.tileAt(tx, ty - 1) === T.LAVA) return true;
+        // حمم حية فوق الصورة: وهج ينبض، وموجة مضيئة، وفقاعات
+        const a = 0.5 + 0.5 * Math.sin(time * 1.6 + tx * 0.7), g = ctx.createLinearGradient(0, py - 46, 0, py + 6);
+        g.addColorStop(0, 'rgba(255,120,30,0)'); g.addColorStop(1, `rgba(255,150,50,${0.12 + a * 0.16})`);
+        ctx.fillStyle = g; ctx.fillRect(px, py - 46, 32, 52);
+        ctx.fillStyle = 'rgba(255,244,170,0.85)';
+        ctx.fillRect(px, py + 7 + Math.sin(time * 2 + tx * 0.8) * 1.4, 32, 2);
+        for (let i = 0; i < 2; i++) {
+          const k = (time * 0.5 + tx * 0.37 + i * 0.53) % 1, s = 3 + ((tx * 5 + i * 3) % 4);
+          ctx.globalAlpha = 1 - k * k; ctx.fillStyle = i ? '#ffd45a' : '#ffa62e';
+          ctx.beginPath(); ctx.arc(px + 6 + ((tx * 13 + i * 17) % 22), py + 4 - i * 14 - k * 5, s * Math.min(1, k * 2.5), 0, 7); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        return true;
+      }
       default: return false;
     }
   }
@@ -181,6 +198,11 @@
       // يرفع ذراعه قبيل رمي الجليد
       case 'iceGolem': sprite(ctx, set, e.shootCd < 0.35 ? 'iceGolemUp' : 'iceGolem', a * 7, 0, 0); return true;
       case 'icicle': sprite(ctx, set, e.state === 'fall' ? 'icicleFall' : 'icicle', a * 7, 0, 3); return true;
+      case 'lavaSlug': sprite(ctx, set, 'lavaSlug', a * 7, 0, 0); return true;
+      case 'rockCrawler': sprite(ctx, set, 'rockCrawler', a * 12, 0, 0); return true;
+      // يفتح فمه أو تشتعل فوهته قبيل الرمي
+      case 'fireImp': sprite(ctx, set, e.shootCd < 0.35 ? 'fireImpHot' : 'fireImp', a * 10, 0, 0); return true;
+      case 'magmaTurret': sprite(ctx, set, e.shootCd < 0.45 ? 'magmaTurretFire' : 'magmaTurret', a * 9, 0, 0); return true;
       default: return false;
     }
   }

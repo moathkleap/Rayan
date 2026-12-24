@@ -6,7 +6,7 @@
    والعمل: <رقم العالم>-<shared|boss|مرحلة>، مثل 0-shared 0-boss 1-3 */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
 const [, , THREE_DIR, ...JOBS] = process.argv, ROOT = path.resolve(__dirname, '../..'), ART = path.join(ROOT, 'art/env');
-const WORLDS = [{ dir: 'forest', page: 'bake-page.js' }, { dir: 'desert', page: 'desert-page.js' }, { dir: 'ice', page: 'ice-page.js' }];
+const WORLDS = [{ dir: 'forest', page: 'bake-page.js' }, { dir: 'desert', page: 'desert-page.js' }, { dir: 'ice', page: 'ice-page.js' }, { dir: 'lava', page: 'lava-page.js' }];
 const THEMES = ['day', 'gold', 'eve', 'storm'];
 const LEVEL_THEME = ['day', 'day', 'gold', 'gold', 'eve', 'eve', 'storm', 'storm'];
 const MIME = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
@@ -35,7 +35,7 @@ const save = (dir, n, u) => fs.writeFileSync(path.join(dir, n + '.webp'), Buffer
     const l = new RN.Level(wi, li), rows = [], span = (a) => Math.max(...a) - Math.min(...a) + 1;
     for (let y = 0; y < l.h; y++) { const r = []; for (let x = 0; x < l.w; x++) r.push(l.tileAt(x, y)); rows.push(r); }
     const gates = Object.values(l.gates).filter((c) => c.length && l.tileAt(...c[0]) === RN.C.T.GATE).map((c) => [span(c.map((q) => q[0])), span(c.map((q) => q[1]))]);
-    return { T: RN.C.T, rows, hash: RN.Env3D.hash(l), gates, secrets: l.entities.filter((e) => e.type === 'secretZone').map((e) => ({ x: e.x, y: e.y })), goal: (l.entities.find((e) => e.type === 'goalGate') || {}).x };
+    return { T: RN.C.T, rows, hash: RN.Env3D.hash(l), gates, torches: l.entities.filter((e) => e.type === 'torch').map((e) => e.x), secrets: l.entities.filter((e) => e.type === 'secretZone').map((e) => ({ x: e.x, y: e.y })), goal: (l.entities.find((e) => e.type === 'goalGate') || {}).x };
   })), WORLDS.length); await g.close();
   all.forEach((levels, w) => {
     const uniq = [...new Set(levels.flatMap((l) => l.gates.map(String)))].map((k) => k.split(',').map(Number));
