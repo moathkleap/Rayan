@@ -10,6 +10,7 @@
   const WORLDS = [
     { dir: 'forest', boss: '0-7', wait: ['#2f7fae', '#3f8f4a'] },
     { dir: 'desert', boss: '1-7', wait: ['#3b8fd0', '#e0a552'] },
+    { dir: 'ice', wait: ['#2f7fd0', '#bfe0f8'] },
   ];
   const LEVELS = WORLDS.flatMap((_, w) => [0, 1, 2, 3, 4, 5, 6, 7].map((l) => w + '-' + l));
   const worldOf = (key) => WORLDS[key.split('-')[0]];
@@ -23,7 +24,7 @@
     let h = 7;
     for (let y = 0; y < level.h; y++) for (let x = 0; x < level.w; x++) {
       const t = level.tileAt(x, y);
-      h = (Math.imul(h, 31) + (t === T.SOLID || t === T.PLATFORM || t === T.GATE || t === T.SAND ? t : 0)) | 0;
+      h = (Math.imul(h, 31) + (t === T.SOLID || t === T.PLATFORM || t === T.GATE || t === T.SAND || t === T.ICE ? t : 0)) | 0;
     }
     return h;
   }
@@ -140,7 +141,7 @@
   function renderTile(ctx, set, level, id, tx, ty, px, py, time) {
     const T = RN.C.T;
     switch (id) {
-      case T.SOLID: case T.SAND: case T.GATE: case T.CLIMB: return true;
+      case T.SOLID: case T.SAND: case T.ICE: case T.GATE: case T.CLIMB: return true;
       case T.SPIKE: return RN.Save.settings.colorMode !== 3; // اللون المميز لعمى الألوان يبقى
       case T.PLATFORM: if (level._planks.has(level.idx(tx, ty))) sprite(ctx, set, 'plank', 0, px, py); return true;
       case T.BREAK: sprite(ctx, set, 'break', 0, px, py); return true;
@@ -175,6 +176,11 @@
       case 'statue': sprite(ctx, set, e.state === 'active' ? 'statueOn' : 'statue', a * 9, 0, 0); return true;
       case 'vulture': sprite(ctx, set, e.state === 'dive' ? 'vultureDive' : 'vulture', a * 12, 0, 0); return true;
       case 'mummyRat': sprite(ctx, set, 'mummyRat', a * 18, 0, 0); return true;
+      case 'snowWolf': sprite(ctx, set, 'snowWolf', a * (e.alerted ? 18 : 10), 0, 0); return true;
+      case 'frostBat': sprite(ctx, set, 'frostBat', a * 16, 0, 0); return true;
+      // يرفع ذراعه قبيل رمي الجليد
+      case 'iceGolem': sprite(ctx, set, e.shootCd < 0.35 ? 'iceGolemUp' : 'iceGolem', a * 7, 0, 0); return true;
+      case 'icicle': sprite(ctx, set, e.state === 'fall' ? 'icicleFall' : 'icicle', a * 7, 0, 3); return true;
       default: return false;
     }
   }
@@ -300,6 +306,14 @@
         sprite(ctx, set, 'orb', 0, x, by);
         return true;
       }
+      case 'torch':
+        if (!set.m.sprites.torch) return false;
+        sprite(ctx, set, e.lit ? 'torchOn' : 'torch', time * 10 + e.x, x, y + 32);
+        return true;
+      case 'movingPlatform':
+        if (!set.m.sprites['lift' + e.w]) return false;
+        sprite(ctx, set, 'lift' + e.w, 0, x, y);
+        return true;
       case 'button':
         sprite(ctx, set, e.timer > 0 ? 'plateOn' : 'plateOff', 0, x, y + 32);
         if (e.timer > 0) { // الثواني الباقية قبل أن تُغلق البوابة
