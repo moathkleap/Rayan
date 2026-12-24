@@ -253,4 +253,71 @@ window.bakeSprites=()=>{const cv=document.createElement('canvas');cv.width=2048;
  return{url:blobURL(o,.9),K,meta}};
 // الغيوم: كل غيمة في صورتها داخل ورقة واحدة
 window.bakeClouds=()=>{const cl=[],cc=document.createElement('canvas');cc.width=560;cc.height=1400;/* مجموع ارتفاعات الغيوم الخمس نحو 1200 */const g=cc.getContext('2d');let yy=0;[.8,.62,.9,.55,.72].forEach((s,i)=>{const sx=VW/2+1600*i*D/(D+5600),sy=VH/2-UP+UP*D/(D+5600);const w=Math.round(230*s+20),h=Math.round(90*s+54);g.drawImage(shoot(SC,persp(sx-w/2,sx+w/2,sy-h+36,sy+36),w*2,h*2),0,yy);cl.push({y:yy,w,h});yy+=h*2+2});const c2=document.createElement('canvas');c2.width=560;c2.height=yy;c2.getContext('2d').drawImage(cc,0,0);return{url:blobURL(c2,.88),list:cl}};
+// زعيم الجليد: تنين بنفسجي بأجنحة وقرون جليدية، وقلب في صدره يتوهج حين يكون ضعيفًا
+window.bakeBoss=()=>{
+const DV=(x,y,z)=>new THREE.Vector3(x,y,z),PI2=6.283,Sn=Math.sin,Cs=Math.cos,sphG=new THREE.SphereGeometry(1,44,30);
+const DC={d:'#43217f',m:'#7443c4',l:'#b184f0',belly:'#f1e6ff',bell2:'#c9aef0',mem:['#5a22b8','#38cdf6'],ice:'#58d8fb',iceE:'#1090dc',iris:'#ffb21e',brow:'#2a1054',mouth:'#2b0f4e'};
+// قشور متراكبة: بروز ولون خفيف
+const scaleT=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#8a8a8a';g.fillRect(0,0,256,256);for(let j=8;j>=-1;j--)for(let i=-1;i<9;i++){const x=i*32+(j&1?16:0)+16,y=j*32+16,l=g.createRadialGradient(x,y-8,2,x,y,22);l.addColorStop(0,'#ffffff');l.addColorStop(.75,'#cfcfcf');l.addColorStop(1,'#5c5c5c');g.fillStyle=l;g.beginPath();g.arc(x,y,20,0,7);g.fill()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t})();
+const dragon=q=>{const p=Object.assign({flap:.5,flap2:null,y:0,x:0,tilt:0,yaw:-.42,mouth:.12,mood:'a',neck:0,head:0,legs:1,glow:0,wag:0,frost:0,tuck:0,tuckF:null,sleep:0},q),c=DC;
+ const R=new THREE.Group();S.add(R);R.position.set(p.x,p.y,0);R.rotation.set(0,p.yaw,p.tilt,'ZYX');
+ const skin=std({vertexColors:true,roughness:.5,bumpMap:scaleT,bumpScale:1.1}),soft_=std({vertexColors:true,roughness:.55,bumpMap:scaleT,bumpScale:.6}),ic=iceM({color:c.ice,emissive:c.iceE,emissiveIntensity:.28,flatShading:true}),flat=(k,r=.5)=>std({color:k,roughness:r});
+ const mk=(G,g,m,x=0,y=0,z=0,sx=1,sy=sx,sz=sx)=>{const o=add(g,m,x,y,z,G);o.scale.set(sx,sy,sz);return o};
+ // جسم واحد منساب من الذيل إلى الرقبة
+ const w=p.wag,nk=p.neck,pts=[[-116,34+w*9,-w*16],[-100,22+w*5,-w*11],[-78,19,-w*5],[-52,30,0],[-24,45,0],[4,52,0],[25,64,0],[38+nk*10,80-nk*9,0],[47+nk*22,98-nk*24,0]].map(a=>DV(...a)),rad=[1.8,5.5,11,20,30,32,25,18,16];
+ const cu=new THREE.CatmullRomCurve3(pts,false,'centripetal'),N=120,M=40,ps=[],cl=[],uv=[],ix=[],Z=DV(0,0,1),fr=t=>{const T=cu.getTangent(t).normalize(),Nn=Z.clone().addScaledVector(T,-Z.dot(T)).normalize();return{c:cu.getPoint(t),T,N:Nn,D:Nn.clone().cross(T)}},rd=t=>{const f=t*8,i=Math.min(7,Math.floor(f)),k=sm(f-i);return rad[i]+(rad[i+1]-rad[i])*k};
+ const len=cu.getLength();
+ for(let i=0;i<=N;i++){const t=i/N,f=fr(t),r=rd(t),s=t*len;for(let j=0;j<=M;j++){const a=j/M*PI2,d=Cs(a),n=Sn(a),pl=g01((-d-.42)/.16),seg=(s/9)%1,rr_=r*(1+pl*(.035-.06*Math.pow(Math.abs(seg*2-1),6)));const v=f.c.clone().addScaledVector(f.D,d*rr_*(d<0?.96:1.02)).addScaledVector(f.N,n*rr_*.94);ps.push(v.x,v.y,v.z);const b=mix(c.m,c.d,g01(d*1.1)).lerp(C(c.l),g01(.55-Math.abs(d+.15)*1.5)*.75);const k=b.lerp(mix(c.bell2,c.belly,g01(1.5-Math.pow(Math.abs(seg*2-1),4)*1.6)),sm(pl));cl.push(k.r,k.g,k.b);uv.push(s/46,j/M*Math.max(2,Math.round(r/7)))}}
+ for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j,b=a+M+1;ix.push(a,a+1,b,a+1,b+1,b)}
+ {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(ps,3));g.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();skin.side=THREE.DoubleSide;add(g,skin,0,0,0,R)}
+ // بلورات على الظهر وطرف الذيل
+ const cry=(G,v,dir,r,h)=>{const m=mk(G,new THREE.CylinderGeometry(.12,1,1,6),ic,0,0,0,r,h,r*.72);m.position.copy(v).addScaledVector(dir,h*.42);m.quaternion.setFromUnitVectors(DV(0,1,0),dir);return m};
+ for(let i=0;i<13;i++){const t=.1+i*.067,f=fr(t),r=rd(t),big=Sn((i+1)/14*3.14);cry(R,f.c.clone().addScaledVector(f.D,r*.9),f.D.clone().addScaledVector(f.T,-.55).normalize(),2.6+big*3.4,8+big*13+(i%2)*3)}
+ {const f=fr(0);for(const [a,b,h] of[[0,0,24],[.7,0,17],[-.7,0,17],[0,.8,14],[0,-.8,14]])cry(R,f.c,f.T.clone().negate().addScaledVector(f.D,a).addScaledVector(f.N,b).normalize(),4.6,h)}
+ // قلب جليدي في الصدر: يتوهج ذهبيًا عند نافذة الضعف
+ {const f=fr(.765),dr=f.D.clone().multiplyScalar(-.8).addScaledVector(f.N,.6),v=f.c.clone().addScaledVector(dr,rd(.765)*1.04),hc=p.glow?'#ffd23c':'#38c8ff',h=mk(R,new THREE.OctahedronGeometry(1,0),iceM({color:hc,emissive:p.glow?'#ff9d00':c.iceE,emissiveIntensity:p.glow?1.1:.5,flatShading:true}),v.x,v.y,v.z,7.4,10.5,6);h.quaternion.setFromUnitVectors(DV(0,0,1),dr);{const bk=mk(R,new THREE.CylinderGeometry(8.8,8.8,2.4,36),flat(p.glow?'#c96a00':c.brow),v.x,v.y,v.z);bk.quaternion.setFromUnitVectors(DV(0,1,0),dr);bk.position.addScaledVector(dr,-1.5)}const o=mk(R,new THREE.TorusGeometry(9.6,1.8,10,36),goldM,v.x,v.y,v.z,1,1.15,1);o.quaternion.copy(h.quaternion);if(p.glow){const s=spr(soft('rgba(255,214,80,.95)','rgba(255,170,30,0)'),0,0,0,62,.62);R.add(s);s.position.copy(v).addScaledVector(dr,9)}}
+ // الأرجل
+ const leg=(x,y,z,b,far)=>{const G=new THREE.Group();G.position.set(x,y,z);R.add(G);const k=p.legs,m=vcol(sphG.clone(),(X,Y)=>mix(c.m,c.l,g01(.3-Y*.45)));if(k){mk(G,m,soft_,0,-6,0,b?15:11,b?17:15,b?10:8.5);mk(G,m,soft_,b?3:2,-y+12,1,b?8.5:7.5,12,7.5);mk(G,m,soft_,b?8:6,-y+4.6,2,12.5,5.2,9);for(const j of[-1,0,1])cry(G,DV((b?17:15),-y+3.6,2+j*5.6),DV(1,-.18,j*.22).normalize(),2.5,8)}else{G.rotation.z=b?-.5+p.tuck:.25+(p.tuckF==null?p.tuck:p.tuckF);mk(G,m,soft_,0,-7,0,b?14:10,b?15:13,b?9.5:8);mk(G,m,soft_,b?-7:5,-21,1,b?7.5:6.8,11,7).rotation.z=b?-.7:.5;mk(G,m,soft_,b?-10:12,-31,1,9.5,5,7.5).rotation.z=b?-.9:-.2;for(const j of[-1,0,1])cry(G,DV(b?-7:19,b?-37:-32,1+j*4.6),DV(b?.35:.85,-.7,j*.25).normalize(),2.2,7)}};
+ for(const k of[-1,1]){leg(-30,40,k*21,1);leg(18,44,k*24,0)}
+ // الأجنحة
+ const wing=(k,ph)=>{const W=new THREE.Group();W.position.set(4,73,k*15);R.add(W);W.rotation.order='YXZ';W.rotation.set(k*ph,k*-.2,0);const sh=DV(0,0,0),el=DV(-20,32,0),wr=DV(2,70,0),tips=[DV(-30,112,0),DV(-76,92,0),DV(-102,52,0),DV(-88,12,0),DV(-34,-14,0)],bone=flat(c.m),tube=(a,b,r0,r1,bow)=>{const mid=a.clone().lerp(b,.5).add(bow||DV(0,0,0)),q=new THREE.QuadraticBezierCurve3(a,mid,b),g=new THREE.TubeGeometry(q,24,1,12),P=g.attributes.position;for(let i=0;i<=24;i++){const o=q.getPoint(i/24),r=r0+(r1-r0)*i/24;for(let j=0;j<=12;j++){const n=i*13+j;v3.fromBufferAttribute(P,n).sub(o).multiplyScalar(r).add(o);P.setXYZ(n,v3.x,v3.y,v3.z)}}g.computeVertexNormals();add(g,bone,0,0,0,W);return q};
+  tube(sh,el,7.5,5.4);tube(el,wr,5.4,4);mk(W,sphG,bone,0,0,0,9.5);mk(W,sphG,bone,el.x,el.y,0,6.2);cry(W,el.clone(),DV(-.4,-.9,0).normalize(),2.6,11);mk(W,sphG,bone,wr.x,wr.y,0,4.6);cry(W,wr.clone(),DV(.55,.8,0).normalize(),3,15);
+  const qs=tips.slice(0,4).map((t,i)=>tube(wr,t,3,.9,DV(6-i*3,8-i*3,0)));qs.push(new THREE.QuadraticBezierCurve3(wr,el.clone().add(DV(4,-6,0)),tips[4]));tips.slice(0,4).forEach((t,i)=>cry(W,t.clone(),t.clone().sub(wr).normalize(),1.9,8));
+  const vs=[],cc=[],ii=[],n=16,m=18;for(let s=0;s<4;s++){const o=vs.length/3;for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const u=i/n,v=j/m,sc=1-.24*Sn(u*3.1416)*v,a=qs[s].getPoint(v*sc),b=qs[s+1].getPoint(v*sc),x=a.lerp(b,u);vs.push(x.x,x.y,k*Sn(u*3.1416)*v*9);const e=g01(v*1.25-.12+Sn(u*3.1416)*.12),z=mix(c.mem[0],c.mem[1],sm(e)).multiplyScalar(.93+.12*fbm(x.x*.09,x.y*.09,s));cc.push(z.r,z.g,z.b)}for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=o+i*(m+1)+j,b=a+m+1;ii.push(a,b,a+1,a+1,b,b+1)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vs,3));g.setAttribute('color',new THREE.Float32BufferAttribute(cc,3));g.setIndex(ii);g.computeVertexNormals();add(g,std({vertexColors:true,side:THREE.DoubleSide,roughness:.35,emissive:c.mem[0],emissiveIntensity:.12}),0,0,0,W)};
+ const v3=DV(0,0,0);wing(1,p.flap);wing(-1,p.flap2==null?p.flap:p.flap2);
+ // الرأس
+ const H=new THREE.Group(),hp=cu.getPoint(1);H.position.set(hp.x+5,hp.y+9,0);H.rotation.set(0,-.3,p.head,'ZYX');H.scale.setScalar(1.24);R.add(H);
+ const hs=(x,y,z,a,b,d,top=c.m,bot=c.l)=>mk(H,vcol(sphG.clone(),(X,Y)=>mix(bot,top,g01(Y*.8+.55))),std({vertexColors:true,roughness:.5,bumpMap:scaleT,bumpScale:.5}),x,y,z,a,b,d);
+ hs(0,3,0,21,19.5,19.5,c.d);hs(19,-1,0,17,10.5,13.5);hs(29.5,1.4,0,7.5,7.4,10.5);
+ const o=p.mouth,J=new THREE.Group();J.position.set(4,-7,0);J.rotation.z=-o*.62;H.add(J);const jw=(x,y,a,b,d,m)=>mk(J,sphG,m,x,y,0,a,b,d);jw(12,-3.4,17,5,11.8,flat(c.l));jw(13,-4.6,15,4.6,10.4,flat(c.belly));
+ if(o>.2){jw(12,.2,15,2.6,10.2,flat(c.mouth));jw(15,1.6,10,1.8,5,flat('#ff7f98'));mk(H,sphG,flat(c.mouth),13,-8,0,15,3.4,10.6)}
+ for(const k of[-1,1]){for(const [x,s] of[[31,1],[23,.75],[16,.6]]){const t=mk(H,new THREE.ConeGeometry(2.1,7.4*s,14),flat('#ffffff',.25),x,-10.4+(x>30?2.2:0),k*(x>30?5.6:9.6));t.rotation.x=Math.PI}if(o>.2)for(const x of[25,17]){mk(J,new THREE.ConeGeometry(1.7,5,12),flat('#ffffff',.25),x-2,2.8,k*(x>20?6.4:8.8))}
+  mk(H,sphG,flat(c.mouth),35.3,4,k*4.6,1.7,1.5,2);
+  // عين كبيرة
+  const E=new THREE.Group();E.position.set(12.5,8.4,k*12);E.rotation.y=k>0?-(-.95):-(.95)+3.1416-3.1416;E.rotation.y=k>0?.62:2.5;H.add(E);
+  mk(E,sphG,flat('#ffffff',.2),0,0,0,7.6,8.4,5);mk(E,sphG,std({color:c.iris,roughness:.2,emissive:c.iris,emissiveIntensity:.25}),.8,-.4,2.5,4.9,5.6,3.4);if(p.mood==='d'){for(const a of[.78,-.78]){const m=mk(E,new THREE.CapsuleGeometry(1.3,9,6,12),flat('#1a1030'),0,0,6.4);m.rotation.z=a}}else{mk(E,sphG,flat('#140e22',.12),1.1,-.4,4.4,1.9,4.4,1.9);mk(E,sphG,new THREE.MeshBasicMaterial({color:'#fff'}),2.6,2.4,5.6,1.4)}
+  // جفن وحاجب غاضب
+  {const m=mk(E,new THREE.SphereGeometry(1,36,20,0,PI2,0,1.25),flat(c.d),0,1.2,0,8.2,8.7,5.5);m.rotation.z=(k>0?-1:1)*(p.mood==='d'?-.35:.42);m.rotation.x=p.mood==='d'?.25:-.05}
+  // قرن منحنٍ من الجليد
+  {const q=new THREE.CatmullRomCurve3([DV(-5,18,k*9),DV(-15,29,k*13),DV(-31,35,k*16),DV(-45,46,k*17)]),g=new THREE.TubeGeometry(q,30,1,8),P=g.attributes.position;for(let i=0;i<=30;i++){const c0=q.getPoint(i/30),r=5.8*(1-i/30*.93)*(1+.1*(i%4===0));for(let j=0;j<=8;j++){const n=i*9+j;v3.fromBufferAttribute(P,n).sub(c0).multiplyScalar(r).add(c0);P.setXYZ(n,v3.x,v3.y,v3.z)}}g.computeVertexNormals();add(g,ic,0,0,0,H)}
+  // زعنفة الخد
+  for(let i=0;i<3;i++)cry(H,DV(-11,5-i*6,k*15),DV(-.85,.35-i*.42,k*.55).normalize(),3.2,17-i*3)}
+ for(let i=0;i<3;i++)cry(H,DV(4-i*8,21-i*1.4,0),DV(-.35-i*.15,1,0).normalize(),3,11-i*1.5);cry(H,DV(30,8,0),DV(.15,1,0).normalize(),2.5,8);
+ // نفَس متجمد
+ if(p.frost){const fg=soft('rgba(235,252,255,.95)','rgba(150,222,255,0)'),n=46;for(let i=0;i<n;i++){const t=(i/n+p.frost)%1,a=i*2.4,r=t*17,x=34+t*86,y=-13-t*22+Cs(a)*r;if(i%4===0){const m=mk(H,new THREE.OctahedronGeometry(1,0),ic,x,y,Sn(a)*r+4,2.2+t*2.4,3.6+t*3,2.2+t*2);m.rotation.set(a,a,0)}else{const s=spr(fg,0,0,0,1,(1-t*.72)*.75,false);H.add(s);s.position.set(x,y,Sn(a)*r+6);s.scale.setScalar(12+t*26)}}}
+ if(p.stars!=null)for(let i=0;i<5;i++){const a=i/5*PI2+p.stars,sh=new THREE.Shape();for(let j=0;j<10;j++){const r=j%2?.45:1,b=j*.6283+1.571;sh[j?'lineTo':'moveTo'](Cs(b)*r,Sn(b)*r)}const m=mk(S,new THREE.ExtrudeGeometry(sh,{depth:.3,bevelSize:.08,bevelThickness:.08}),std({color:'#ffd93b',emissive:'#ffae00',emissiveIntensity:.6,roughness:.3}),p.sx+Cs(a)*38,p.sy+Sn(a+.6)*6,Sn(a)*28+30,6.5);m.rotation.z=a}
+};
+// وضعية لكل حالة قتال، وكل دورة تنتهي حيث بدأت
+const DP={
+ fly:t=>({legs:0,flap:.75+Cs(t*PI2)*.6,y:8+Sn(t*PI2)*5,wag:Sn(t*PI2),head:Sn(t*PI2)*.04-.05}),
+ land:t=>({mouth:.25,neck:.3,flap:.45+Sn(t*PI2)*.1,wag:Sn(t*PI2)*.6}),
+ breath:t=>({mouth:1,neck:.55,head:-.04,flap:.35+Sn(t*PI2)*.08,glow:1,frost:t+.001,wag:Sn(t*PI2)*.6}),
+ rain:t=>({legs:0,mouth:.9,tilt:.38,head:.32,flap:.18+Sn(t*PI2)*.12,y:14,wag:.8,tuck:-.3}),
+ sweep:t=>({legs:0,neck:1,tilt:-.06,head:.02,mouth:.55,flap:1.15+Sn(t*PI2)*.14,y:-2,wag:Sn(t*PI2)*.35,tuck:-.75,tuckF:-1.75}),
+ stun:t=>({y:-9,neck:.95,head:-.12,mood:'d',mouth:.45,flap:1.5,flap2:1.25,legs:0,tuck:-.9,tuckF:.75,glow:1,wag:-.6,stars:t*PI2/5,sx:78,sy:140})};
+const DCAM=(W,H,AX,AY)=>{const o=new THREE.OrthographicCamera(-AX,W-AX,AY,AY-H,1,2000);o.position.set(0,0,800);o.updateProjectionMatrix();const sh=new THREE.Matrix4().set(1,0,0,0,0,1,-SLOPE,-SLOPE*800,0,0,1,0,0,0,0,1);o.projectionMatrix.multiply(sh);o.projectionMatrixInverse.copy(o.projectionMatrix).invert();return o};
+const DN={fly:8,land:4,breath:6,rain:4,sweep:4,stun:8},SC_=.82/* حجمه في اللعبة */,K=2,W=348,H=252,AX=146,AY=214,cam=DCAM(W,H,AX,AY),cols_=5,tot=Object.values(DN).reduce((a,b)=>a+b),w=Math.round(W*SC_*K),h=Math.round(H*SC_*K),cv=cvs(cols_*w,Math.ceil(tot/cols_)*h),g=cv.getContext('2d'),meta={};g.imageSmoothingQuality='high';let n=0;
+for(const nm in DN){meta[nm]=[];for(let i=0;i<DN[nm];i++,n++){while(SP.children.length>4)SP.remove(SP.children[4]);S=SP;seed=5;dragon(DP[nm](i/DN[nm]));const at=[(n%cols_)*w,(n/cols_|0)*h];g.drawImage(shoot(SP,cam,W*3,H*3),...at,w,h);meta[nm].push(at)}}
+return{url:blobURL(cv,.9),meta:{w:w/K,h:h/K,ax:AX*SC_,ay:AY*SC_,K,shadow:84,fr:meta}}};
 window.done=true;

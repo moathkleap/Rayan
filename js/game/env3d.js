@@ -10,7 +10,7 @@
   const WORLDS = [
     { dir: 'forest', boss: '0-7', wait: ['#2f7fae', '#3f8f4a'] },
     { dir: 'desert', boss: '1-7', wait: ['#3b8fd0', '#e0a552'] },
-    { dir: 'ice', wait: ['#2f7fd0', '#bfe0f8'] },
+    { dir: 'ice', boss: '2-7', wait: ['#2f7fd0', '#bfe0f8'] },
   ];
   const LEVELS = WORLDS.flatMap((_, w) => [0, 1, 2, 3, 4, 5, 6, 7].map((l) => w + '-' + l));
   const worldOf = (key) => WORLDS[key.split('-')[0]];
@@ -201,6 +201,13 @@
       if (b.state === 'summon' || b.state === 'intro') return ['summon', 9];
       return ['move', 10];
     },
+    iceDragon(b) {
+      if (b.dead || b.stun > 0) return ['stun', 8];
+      if (b.state === 'breath') return b._breathing ? ['breath', 12] : b.groundY - b.y - b.h < 40 ? ['land', 6] : ['fly', 12];
+      if (b.state === 'rain' || b.state === 'intro') return ['rain', 7];
+      if (b.state === 'sweep') return ['sweep', 10];
+      return ['fly', 10];
+    },
   };
   function renderBoss(ctx, scene, b, camX, camY) {
     const set = scene && scene._env, B = set && set.boss, poseOf = BOSS_POSE[b.def.id];
@@ -213,7 +220,7 @@
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.fillStyle = 'rgba(20,40,10,0.28)';
-    ctx.beginPath(); ctx.ellipse(x, ground - 1, 62 * k, 9 * k, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x, ground - 1, (B.shadow || 62) * k, 9 * k, 0, 0, 7); ctx.fill();
     ctx.translate(x, y + 3);
     ctx.scale(b.dir, 1);
     if (pose === 'hover') { ctx.fillStyle = '#f4f8ff'; ctx.fillRect(-21.3, -B.ay - 600, 1.8, 601); } // بقية الخيط إلى الأعلى
