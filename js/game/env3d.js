@@ -9,7 +9,7 @@
   // العوالم المصوَّرة برقم العالم. boss: مرحلة الزعيم إن كان مصوَّرًا
   const WORLDS = [
     { dir: 'forest', boss: '0-7', wait: ['#2f7fae', '#3f8f4a'] },
-    { dir: 'desert', wait: ['#3b8fd0', '#e0a552'] },
+    { dir: 'desert', boss: '1-7', wait: ['#3b8fd0', '#e0a552'] },
   ];
   const LEVELS = WORLDS.flatMap((_, w) => [0, 1, 2, 3, 4, 5, 6, 7].map((l) => w + '-' + l));
   const worldOf = (key) => WORLDS[key.split('-')[0]];
@@ -179,16 +179,27 @@
     }
   }
 
-  // زعيم الغابة: لكل حالة في منطق القتال وضعيتها
+  // وضعية كل زعيم من حالة القتال، وسرعة إطاراتها
+  const BOSS_POSE = {
+    spider(b) {
+      if (b.dead || b.stun > 0) return ['stun', 7];
+      if (b.state === 'lunge') return [b.timer > 0.35 ? 'crouch' : 'lunge', 8];
+      if (b.state === 'web' || b.state === 'intro') return ['web', 6];
+      if (b.state === 'ceiling') return [b._cState === 'hover' ? 'hover' : b._cState === 'drop' ? 'drop' : 'up', 6];
+      return ['move', 9];
+    },
+    sandKing(b) {
+      if (b.dead || b.stun > 0) return ['stun', 8];
+      if (b.state === 'whirl') return ['whirl', 16];
+      if (b.state === 'wave') return ['wave', 9];
+      if (b.state === 'summon' || b.state === 'intro') return ['summon', 9];
+      return ['move', 10];
+    },
+  };
   function renderBoss(ctx, scene, b, camX, camY) {
-    const set = scene && scene._env, B = set && set.boss;
-    if (!B || b.def.id !== 'spider') return false;
-    const a = b.animT;
-    let pose = 'move', f = a * 9;
-    if (b.dead || b.stun > 0) { pose = 'stun'; f = a * 7; }
-    else if (b.state === 'lunge') { pose = b.timer > 0.35 ? 'crouch' : 'lunge'; f = a * 8; }
-    else if (b.state === 'web' || b.state === 'intro') { pose = 'web'; f = a * 6; }
-    else if (b.state === 'ceiling') { pose = b._cState === 'hover' ? 'hover' : b._cState === 'drop' ? 'drop' : 'up'; f = a * 6; }
+    const set = scene && scene._env, B = set && set.boss, poseOf = BOSS_POSE[b.def.id];
+    if (!B || !poseOf) return false;
+    const [pose, fps] = poseOf(b), f = b.animT * fps;
     const fr = B.fr[pose], [sx, sy] = fr[Math.floor(f) % fr.length];
     const x = b.x - camX + b.w / 2, y = b.y - camY + b.h, ground = b.groundY - camY;
     const alpha = b.dead ? Math.max(0.15, b.dying / 2.5) : b.flash > 0 ? 0.55 : 1;
