@@ -4,9 +4,10 @@
    شفافة ثم تُنسخ إلى لوحة اللعبة مكان الرسم ثنائي الأبعاد وبوحداته
    نفسها (القدمان عند y=0). اللعب والفيزياء لا يتغيران.
 
-   يستبدل RN.Chars.drawRayan / drawNaya، ويعود للرسم القديم تلقائيًا عند
-   تعذر WebGL أو جودة "منخفضة" أو جهاز بطيء، وللأزياء الأخرى (المجسم
-   موجود بالزي الأساسي فقط). للمقارنة: ?rayan=2d أو ?rayan=3d
+   يستبدل RN.Chars.drawRayan / drawNaya. بعد ظهور المجسم لا نعود للرسم
+   القديم أثناء اللعب: الجهاز البطيء تُخفض دقته فقط، وعند فقدان WebGL
+   تُعرض آخر صورة للمجسم حتى يعود. الرسم القديم يبقى لجهاز بلا WebGL
+   وللأزياء الأخرى (المجسم موجود بالزي الأساسي فقط). للمقارنة: ?rayan=2d أو ?rayan=3d
    ============================================================ */
 import * as THREE from '../vendor/three/three.custom.min.js';
 
@@ -207,12 +208,29 @@ function plant(m, lift) {
 let R = null, scene, cam, rig, naya, dead = false;
 const FOV = 16, DIST = VIEW_H / 2 / Math.tan(FOV / 2 * PI / 180);
 
-async function init() {
+function makeRenderer() {
   const canvas = document.createElement('canvas');
-  R = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
-  R.setClearColor(0, 0);
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); dead = true; });
-  canvas.addEventListener('webglcontextrestored', () => { dead = false; });
+  const r = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+  r.setClearColor(0, 0);
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    if (r === R) { dead = true; setTimeout(revive, 1500); }
+  });
+  canvas.addEventListener('webglcontextrestored', () => { if (r === R) dead = false; });
+  return r;
+}
+
+// المتصفح لا يعيد السياق المفقود دائمًا (خصوصًا بعد الخروج من اللعبة والعودة): ننشئ بديلًا
+function revive() {
+  if (!dead) return;
+  if (!document.hidden) {
+    try { R = makeRenderer(); dead = false; return; } catch (err) { console.info('[RN] 3D retry:', err.message); }
+  }
+  setTimeout(revive, 3000);
+}
+
+async function init() {
+  R = R || makeRenderer();
   scene = new THREE.Scene();
   cam = new THREE.PerspectiveCamera(FOV, VIEW_W / VIEW_H, DIST - 90, DIST + 90);
   cam.position.set(0, VIEW_CY, DIST);
@@ -280,36 +298,59 @@ function applyNaya(pose, t, facing) {
   plant(naya, p.lift);
 }
 
-/* ---- خفض تلقائي: دقة أقل ثم العودة للرسم القديم إن بقي بطيئًا ---- */
-const perf = { sum: 0, n: 0, q: 1 };
+/* ---- خفض تلقائي للدقة على الأجهزة البطيئة، دون العودة للرسم القديم ----
+   إن لم يتحسن الزمن بعد الخفض فالبطء ليس من المجسم (مثل توفير الطاقة الذي
+   يثبت الهاتف على 30 إطارًا)، فنستعيد الدقة الكاملة ونتوقف عن المحاولة */
+const perf = { sum: 0, n: 0, q: 1, before: 0, done: false };
 function watchPerf(dt) {
-  if (MODE === '3d' || dt > 0.25) return;
+  if (perf.done || MODE === '3d' || dt > 0.25) return;
   perf.sum += dt;
   if (++perf.n < 120) return;
-  if (perf.sum / perf.n > 1 / 34) {
-    if (perf.q > 0.5) perf.q *= 0.7;
-    else { api.disabled = true; console.info('[RN] 3D disabled: slow device'); }
-  }
+  const avg = perf.sum / perf.n;
   perf.sum = perf.n = 0;
+  if (perf.before && avg > perf.before * 0.92) { perf.q = 1; perf.done = true; return; }
+  perf.before = 0;
+  if (avg > 1 / 34) {
+    if (perf.q > 0.5) { perf.before = avg; perf.q *= 0.7; } else perf.done = true;
+  }
+}
+
+// آخر صورة لكل شخصية، تُعرض إن فُقد WebGL لحظيًا
+function drawSnap(ctx, x, y, sc, facing, who) {
+  const sn = who.snap;
+  if (!sn) return false;
+  ctx.save();
+  ctx.translate(x, y);
+  if (sn.facing !== facing) ctx.scale(-1, 1);
+  ctx.drawImage(sn.c, -VIEW_W / 2 * sc, -(VIEW_CY + VIEW_H / 2) * sc, VIEW_W * sc, VIEW_H * sc);
+  ctx.restore();
+  return true;
+}
+function keepSnap(who, facing) {
+  const now = performance.now();
+  if (who.snap && now - who.snap.t < 700) return;
+  const sn = who.snap = who.snap || { c: document.createElement('canvas') };
+  if (!sn.g) { sn.c.width = sn.c.height = 320; sn.g = sn.c.getContext('2d'); }
+  sn.g.clearRect(0, 0, 320, 320);
+  sn.g.drawImage(R.domElement, 0, 0, 320, 320);
+  sn.t = now; sn.facing = facing;
 }
 
 // يرسم شخصية واحدة ثم ينسخها. لا نعيد التحجيم للفروق الصغيرة:
 // الشخصيتان تتشاركان اللوحة في الإطار نفسه
-function blit(ctx, x, y, sc, who) {
+function blit(ctx, x, y, sc, who, facing) {
+  if (dead || R.getContext().isContextLost()) { drawSnap(ctx, x, y, sc, facing, who); return; }
   const px = clamp(Math.round(VIEW_H * sc * RN.Engine.scale * perf.q / 32) * 32, 96, 1024);
   const h = R.domElement.height;
   if (h < px || h > px * 1.4) R.setSize(px, px, false);
   rig.root.visible = who === rig; naya.root.visible = who === naya;
   R.render(scene, cam);
   ctx.drawImage(R.domElement, x - VIEW_W / 2 * sc, y - (VIEW_CY + VIEW_H / 2) * sc, VIEW_W * sc, VIEW_H * sc);
+  keepSnap(who, facing);
 }
 
 const api = {
-  disabled: false,
-  active() {
-    if (this.disabled || dead) return false;
-    return MODE === '3d' || RN.Save.settings.quality > 0;
-  },
+  perf,
 
   // نفس توقيع drawNaya في characters.js
   drawNaya(ctx, x, y, pose, t, facing, outfitId, scale) {
@@ -317,7 +358,7 @@ const api = {
     applyNaya(pose, t, facing || 1);
     ctx.fillStyle = 'rgba(20,10,30,0.2)';
     ctx.beginPath(); ctx.ellipse(x, y + 1.5 * sc, 12 * sc, 3 * sc, 0, 0, 7); ctx.fill();
-    blit(ctx, x, y, sc, naya);
+    blit(ctx, x, y, sc, naya, facing > 0 ? 1 : -1);
   },
 
   // نفس توقيع drawRayan في characters.js
@@ -337,7 +378,7 @@ const api = {
       ctx.beginPath(); ctx.arc(x, y - 31 * sc, 40 * sc, 0, 7); ctx.fill();
     }
     if (fx.invincible) ctx.globalAlpha *= 0.92 + sin(t * 20) * 0.08;
-    blit(ctx, x, y, sc, rig);
+    blit(ctx, x, y, sc, rig, facing > 0 ? 1 : -1);
     if (state === 'attack') { ctx.translate(x, y); blade(ctx, rig.arms[facing > 0 ? 'R' : 'L'].hand, sc, fx.power2x); }
     ctx.restore();
   },
@@ -360,25 +401,31 @@ function blade(ctx, hand, sc, power) {
   }
 }
 
-// يحل محل الرسم المتجهي ويعود إليه لكل ما لا يدعمه المجسم
+// يحل محل الرسم المتجهي، ويبقى الرسم المتجهي لما لا يدعمه المجسم
+let errors = 0;
 function replace(name, supported) {
   const flat = RN.Chars[name];
   RN.Chars[name] = (...a) => {
-    if (api.active() && supported(a[6])) {
+    if (errors < 5 && supported(a[6])) {
       a[0].save();
       try { api[name](...a); return; } catch (err) {
         console.error('[RN] 3D error:', err);
-        api.disabled = true;
+        errors++;
       } finally { a[0].restore(); }
     }
     flat(...a);
   };
 }
 
-if (MODE !== '2d') {
+// انقطاع الشبكة أثناء التحميل لا يعني البقاء على الرسم القديم: نعيد المحاولة
+function start(tries) {
   init().then(() => {
     replace('drawRayan', (o) => !o || o === RN.C.OUTFITS.explorer);
     replace('drawNaya', (id) => !id || id === 'princess');
     RN.Rayan3D = api;
-  }).catch((err) => console.info('[RN] 3D unavailable, using 2D:', err.message));
+  }).catch((err) => {
+    console.info('[RN] 3D unavailable, using 2D:', err.message);
+    if (R && tries < 6) setTimeout(start, 2000 * (tries + 1), tries + 1);
+  });
 }
+if (MODE !== '2d') start(0);
