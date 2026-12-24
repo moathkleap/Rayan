@@ -272,7 +272,8 @@ window.RN = window.RN || {};
         ctx.fillStyle = `rgba(255,255,255,${Math.min(1, 6 - scene.time)})`;
         ctx.font = `${15 * ts}px sans-serif`;
         ctx.textAlign = 'center';
-        ctx.fillText(scene.level.isBoss ? RN.t('defeatBoss') : RN.t('findExit'), RN.VW / 2, RN.VH - 70);
+        ctx.fillText(scene.level.isBoss ? RN.t('defeatBoss') : RN.t('findExit'), RN.VW / 2,
+          RN.VH - (scene.level.isBoss ? 56 + 24 * ts : 70)); // فوق اسم الزعيم مهما كبر الخط
       }
     },
 
