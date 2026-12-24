@@ -417,7 +417,7 @@ window.RN = window.RN || {};
     /* ---------------- الرسم ---------------- */
     render(ctx) {
       const time = RN.Engine.time;
-      if (RN.Env3D.waiting(this)) { RN.Env3D.renderWait(ctx, time); return; }
+      if (RN.Env3D.waiting(this)) { RN.Env3D.renderWait(ctx, time, this.wi); return; }
       const env = this._env = RN.Env3D.active(this);
       if (env) { ctx.beginPath(); ctx.rect(0, 0, RN.VW, RN.VH); ctx.clip(); } // لا شيء خارج حدود المشهد (يُلغيه المحرك بعد الرسم)
       if (env) {

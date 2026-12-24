@@ -6,8 +6,13 @@
 (function () {
   'use strict';
   const RN = window.RN;
-  const LEVELS = [0, 1, 2, 3, 4, 5, 6, 7].map((l) => '0-' + l); // مراحل الغابة
-  const BOSS_LEVEL = '0-7';
+  // العوالم المصوَّرة برقم العالم. boss: مرحلة الزعيم إن كان مصوَّرًا
+  const WORLDS = [
+    { dir: 'forest', boss: '0-7', wait: ['#2f7fae', '#3f8f4a'] },
+    { dir: 'desert', wait: ['#3b8fd0', '#e0a552'] },
+  ];
+  const LEVELS = WORLDS.flatMap((_, w) => [0, 1, 2, 3, 4, 5, 6, 7].map((l) => w + '-' + l));
+  const worldOf = (key) => WORLDS[key.split('-')[0]];
   const WAIT = 8; // ثوانٍ: أطول انتظار للصور قبل الرجوع إلى الرسم القديم
   const MODE = new URLSearchParams(location.search).get('env'); // 2d للمقارنة
   const sets = {};
@@ -18,7 +23,7 @@
     let h = 7;
     for (let y = 0; y < level.h; y++) for (let x = 0; x < level.w; x++) {
       const t = level.tileAt(x, y);
-      h = (Math.imul(h, 31) + (t === T.SOLID || t === T.PLATFORM || t === T.GATE ? t : 0)) | 0;
+      h = (Math.imul(h, 31) + (t === T.SOLID || t === T.PLATFORM || t === T.GATE || t === T.SAND ? t : 0)) | 0;
     }
     return h;
   }
@@ -41,32 +46,38 @@
   };
   const free = (img) => { for (const k in img) if (img[k].close) img[k].close(); };
 
-  // ما تشترك فيه مراحل العالم: العناصر والأعداء
-  let shared = null;
-  function loadShared() {
-    if (!shared) shared = (async () => {
-      const m = await json('art/env/forest/meta.json');
-      return { m, img: await bitmaps('art/env/forest/', ['sprites']) };
-    })().catch((e) => { shared = null; throw e; });
-    return shared;
+  // ما تشترك فيه مراحل العالم: العناصر والأعداء. كل صورة تعرف ورقتها.
+  // العناصر العامة (جواهر وأعلام وصناديق…) في ورقة الغابة، ولكل عالم أن يستبدل ما يخصه
+  const shared = {};
+  function loadShared(dir) {
+    if (!shared[dir]) shared[dir] = (async () => {
+      const [base, m, img] = await Promise.all([
+        dir === 'forest' ? null : loadShared('forest'), json(`art/env/${dir}/meta.json`), bitmap(`art/env/${dir}/sprites.webp`),
+      ]);
+      for (const k in m.sprites) m.sprites[k].img = img;
+      if (base) m.sprites = Object.assign({}, base.sprites, m.sprites);
+      return m;
+    })().catch((e) => { delete shared[dir]; throw e; });
+    return shared[dir];
   }
 
   function load(key) {
     if (sets[key]) return sets[key];
     // مرحلة واحدة في الذاكرة: صور المرحلة السابقة تُحرَّر
     for (const k in sets) { if (sets[k].ready) free(sets[k].own); else sets[k].dropped = true; delete sets[k]; }
+    const { dir, boss } = worldOf(key);
     const set = sets[key] = { ready: false, failed: false };
     set.promise = (async () => {
-      const [sh, m] = await Promise.all([loadShared(), json(`art/env/${key}/meta.json`)]);
+      const [sh, m] = await Promise.all([loadShared(dir), json(`art/env/${key}/meta.json`)]);
       const [front, back] = await Promise.all([
         bitmaps(`art/env/${key}/`, m.front.map((f) => f[0])),
-        bitmaps(`art/env/forest/${m.theme}-`, ['sky', 'mountains', 'valley', 'clouds']),
+        bitmaps(`art/env/${dir}/${m.theme}-`, ['sky', 'mountains', 'valley', 'clouds']),
       ]);
       set.own = Object.assign(front, back);
-      if (key === BOSS_LEVEL) { set.boss = await json('art/env/forest/boss.json'); set.own.boss = await bitmap('art/env/forest/boss.webp'); }
+      if (key === boss) { set.boss = await json(`art/env/${dir}/boss.json`); set.own.boss = await bitmap(`art/env/${dir}/boss.webp`); }
       if (set.dropped) return free(set.own);
-      set.img = Object.assign({ sprites: sh.img.sprites }, set.own);
-      set.m = Object.assign({}, sh.m, m, { back: sh.m.themes[m.theme] });
+      set.img = set.own;
+      set.m = Object.assign({}, sh, m, { back: sh.themes[m.theme] });
       set.ready = true;
     })().catch((e) => { set.failed = true; console.warn('Env3D:', e.message); });
     return set;
@@ -75,11 +86,13 @@
   // تُحمَّل ملفات المرحلة التالية مسبقًا إلى ذاكرة المتصفح
   async function prefetch(key) {
     if (!LEVELS.includes(key) || sets[key]) return;
+    const { dir, boss } = worldOf(key);
     try {
+      await loadShared(dir);
       const m = await json(`art/env/${key}/meta.json`);
       for (const f of m.front) await (await fetch(`art/env/${key}/${f[0]}.webp`)).blob();
-      if (key === BOSS_LEVEL) for (const n of ['boss.json', 'boss.webp']) await (await fetch('art/env/forest/' + n)).blob();
-      for (const n of ['sky', 'mountains', 'valley', 'clouds']) await (await fetch(`art/env/forest/${m.theme}-${n}.webp`)).blob();
+      if (key === boss) for (const n of ['boss.json', 'boss.webp']) await (await fetch(`art/env/${dir}/${n}`)).blob();
+      for (const n of ['sky', 'mountains', 'valley', 'clouds']) await (await fetch(`art/env/${dir}/${m.theme}-${n}.webp`)).blob();
     } catch (e) { /* ستُجلب عند الدخول */ }
   }
 
@@ -97,9 +110,9 @@
     return false;
   }
 
-  function renderWait(ctx, time) {
+  function renderWait(ctx, time, wi) {
     const g = ctx.createLinearGradient(0, 0, 0, RN.VH);
-    g.addColorStop(0, '#2f7fae'); g.addColorStop(1, '#3f8f4a');
+    WORLDS[wi].wait.forEach((c, i) => g.addColorStop(i, c));
     ctx.fillStyle = g; ctx.fillRect(-2, -2, RN.VW + 4, RN.VH + 4);
     for (let i = 0; i < 8; i++) {
       const a = i / 8 * 6.283 + time * 3;
@@ -118,7 +131,7 @@
       scene._envOk = hash(L) === set.m.hash;
       // الجسور تُبنى أثناء اللعب فلا توجد في الصور: تُرسم ألواحًا
       L._planks = new Set(Object.values(L.gates || {}).flat().filter(([x, y]) => L.tileAt(x, y) === T.EMPTY).map(([x, y]) => L.idx(x, y)));
-      if (scene._envOk) setTimeout(prefetch, 4000, scene.wi + '-' + (scene.li + 1));
+      if (scene._envOk) setTimeout(prefetch, 4000, LEVELS[LEVELS.indexOf(scene.wi + '-' + scene.li) + 1]);
     }
     return scene._envOk ? set : null;
   }
@@ -127,7 +140,7 @@
   function renderTile(ctx, set, level, id, tx, ty, px, py, time) {
     const T = RN.C.T;
     switch (id) {
-      case T.SOLID: case T.GATE: case T.CLIMB: return true;
+      case T.SOLID: case T.SAND: case T.GATE: case T.CLIMB: return true;
       case T.SPIKE: return RN.Save.settings.colorMode !== 3; // اللون المميز لعمى الألوان يبقى
       case T.PLATFORM: if (level._planks.has(level.idx(tx, ty))) sprite(ctx, set, 'plank', 0, px, py); return true;
       case T.BREAK: sprite(ctx, set, 'break', 0, px, py); return true;
@@ -148,7 +161,7 @@
     }
   }
 
-  // أعداء الغابة: السياق مُزاح إلى منتصف قدمي العدو ومعكوس حسب اتجاهه
+  // الأعداء: السياق مُزاح إلى منتصف قدمي العدو ومعكوس حسب اتجاهه
   function renderEnemy(ctx, scene, e, time) {
     const set = scene && scene._env;
     if (!set) return false;
@@ -158,6 +171,10 @@
       case 'wasp': sprite(ctx, set, 'wasp', a * 26, 0, 0); return true;
       case 'hopper': sprite(ctx, set, 'hopper', e._onGround === false ? 4 + (Math.floor(a * 8) % 4) : Math.floor(a * 6) % 4, 0, 0); return true;
       case 'plant': sprite(ctx, set, 'plant', e.state === 'snap' ? 6 + (Math.floor(a * 14) % 6) : Math.floor(a * 5) % 6, 0, 0); return true;
+      case 'scorpion': sprite(ctx, set, e.adapted ? 'scorpionS' : 'scorpion', a * 13, 0, 0); return true;
+      case 'statue': sprite(ctx, set, e.state === 'active' ? 'statueOn' : 'statue', a * 9, 0, 0); return true;
+      case 'vulture': sprite(ctx, set, e.state === 'dive' ? 'vultureDive' : 'vulture', a * 12, 0, 0); return true;
+      case 'mummyRat': sprite(ctx, set, 'mummyRat', a * 18, 0, 0); return true;
       default: return false;
     }
   }
@@ -191,7 +208,7 @@
   function sprite(ctx, set, name, frame, x, y, sx, sy) {
     const s = set.m.sprites[name], K = set.m.K, f = s.fr[((Math.floor(frame) % s.fr.length) + s.fr.length) % s.fr.length];
     sx = sx || 1; sy = sy || 1;
-    ctx.drawImage(set.img.sprites, f[0], f[1], s.w * K, s.h * K, x - s.ax * sx, y - s.ay * sy, s.w * sx, s.h * sy);
+    ctx.drawImage(s.img, f[0], f[1], s.w * K, s.h * K, x - s.ax * sx, y - s.ay * sy, s.w * sx, s.h * sy);
   }
 
   function renderBack(ctx, set, level, camX, camY, time) {
@@ -272,6 +289,16 @@
         sprite(ctx, set, 'orb', 0, x, by);
         return true;
       }
+      case 'button':
+        sprite(ctx, set, e.timer > 0 ? 'plateOn' : 'plateOff', 0, x, y + 32);
+        if (e.timer > 0) { // الثواني الباقية قبل أن تُغلق البوابة
+          ctx.save();
+          ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
+          ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(60,30,10,0.85)'; ctx.fillStyle = '#ffffff';
+          ctx.strokeText(Math.ceil(e.timer), x + 16, y + 8); ctx.fillText(Math.ceil(e.timer), x + 16, y + 8);
+          ctx.restore();
+        }
+        return true;
       case 'plate':
         sprite(ctx, set, e.pressed ? 'plateOn' : 'plateOff', 0, x, y + 32);
         return true;
