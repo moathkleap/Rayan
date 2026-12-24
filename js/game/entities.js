@@ -53,6 +53,7 @@ window.RN = window.RN || {};
     }
     render(ctx, camX, camY, time) {
       const x = this.x - camX, y = this.y - camY;
+      if (RN.Env3D.renderShot(ctx, RN.Engine.scene, this, x, y, time)) return;
       ctx.fillStyle = this.color();
       ctx.shadowColor = this.color(); ctx.shadowBlur = 8;
       ctx.beginPath(); ctx.arc(x, y, this.kind === 'magma' || this.kind === 'rock' ? 7 : 5, 0, 7); ctx.fill();

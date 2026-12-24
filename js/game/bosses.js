@@ -547,7 +547,7 @@ window.RN = window.RN || {};
 
     /* ================= الرسم ================= */
     render(ctx, camX, camY, time) {
-      if (RN.Env3D.renderBoss(ctx, RN.Engine.scene, this, camX, camY)) return;
+      if (RN.Env3D.renderBoss(ctx, RN.Engine.scene, this, camX, camY)) { this._renderTelegraph(ctx, camX, camY, time); return; }
       const x = this.x - camX, y = this.y - camY;
       ctx.save();
       ctx.translate(x + this.w / 2, y + this.h);
@@ -778,11 +778,15 @@ window.RN = window.RN || {};
         }
       }
       ctx.restore();
+      this._renderTelegraph(ctx, camX, camY, time);
+    }
 
-      // إنذارات الهجمات
+    // إنذارات الهجمات: تظهر مع الرسم القديم والمصوَّر معًا
+    _renderTelegraph(ctx, camX, camY, time) {
       if (this._telegraph) {
         const tg = this._telegraph;
         for (const ex of tg.xs) {
+          if (tg.kind === 'erupt' && RN.Env3D.renderFireWarn(ctx, RN.Engine.scene, ex - camX, this.groundY - camY, time)) continue;
           ctx.globalAlpha = 0.35 + Math.sin(time * 12) * 0.2;
           ctx.fillStyle = tg.kind === 'bolt' ? '#ffe14a' : '#ff6a2a';
           ctx.fillRect(ex - 22 - camX, 0, 44, RN.VH);

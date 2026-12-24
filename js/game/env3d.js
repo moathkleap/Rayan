@@ -11,7 +11,7 @@
     { dir: 'forest', boss: '0-7', wait: ['#2f7fae', '#3f8f4a'] },
     { dir: 'desert', boss: '1-7', wait: ['#3b8fd0', '#e0a552'] },
     { dir: 'ice', boss: '2-7', wait: ['#2f7fd0', '#bfe0f8'] },
-    { dir: 'lava', wait: ['#6a3a86', '#f08a5a'] },
+    { dir: 'lava', boss: '3-7', wait: ['#6a3a86', '#f08a5a'] },
   ];
   const LEVELS = WORLDS.flatMap((_, w) => [0, 1, 2, 3, 4, 5, 6, 7].map((l) => w + '-' + l));
   const worldOf = (key) => WORLDS[key.split('-')[0]];
@@ -230,6 +230,13 @@
       if (b.state === 'sweep') return ['sweep', 10];
       return ['fly', 10];
     },
+    lavaBeast(b) {
+      if (b.dead || b.stun > 0) return ['stun', 8];
+      if (b.state === 'lob') return ['lob', 7];
+      if (b.state === 'erupt') return ['erupt', 9];
+      if (b.state === 'rocks' || b.state === 'intro') return ['rocks', 7];
+      return ['move', 8];
+    },
   };
   function renderBoss(ctx, scene, b, camX, camY) {
     const set = scene && scene._env, B = set && set.boss, poseOf = BOSS_POSE[b.def.id];
@@ -247,6 +254,70 @@
     ctx.scale(b.dir, 1);
     if (pose === 'hover') { ctx.fillStyle = '#f4f8ff'; ctx.fillRect(-21.3, -B.ay - 600, 1.8, 601); } // بقية الخيط إلى الأعلى
     ctx.drawImage(set.img.boss, sx, sy, B.w * B.K, B.h * B.K, -B.ax, -B.ay, B.w, B.h);
+    ctx.restore();
+    return true;
+  }
+
+  // نار البراكين: تحذير على الأرض أولًا، ثم عمود لهب بعرض منطقة الأذى نفسها
+  const inLava = (scene) => !!(scene && scene._env && scene.wi === 3);
+  function renderFireWarn(ctx, scene, x, ground, time) {
+    if (!inLava(scene)) return false;
+    const a = 0.65 + 0.35 * Math.sin(time * 14), g = ctx.createLinearGradient(0, ground - 180, 0, ground);
+    g.addColorStop(0, 'rgba(255,190,60,0)'); g.addColorStop(1, `rgba(255,200,70,${0.75 * a})`);
+    ctx.save();
+    ctx.fillStyle = g; ctx.fillRect(x - 26, ground - 180, 52, 180);
+    ctx.fillStyle = 'rgba(60,8,20,0.8)'; ctx.beginPath(); ctx.ellipse(x, ground + 2, 36, 10, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = `rgba(255,90,20,${0.9 * a})`; ctx.beginPath(); ctx.ellipse(x, ground + 2, 31, 8, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = `rgba(255,240,150,${a})`; ctx.beginPath(); ctx.ellipse(x, ground + 2, 20, 4.5, 0, 0, 7); ctx.fill();
+    for (let i = 0; i < 6; i++) {
+      const k = (time * 1.4 + i * 0.37) % 1;
+      ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(x - 20 + ((i * 17) % 41), ground - k * 90, 2.6 - k * 1.4, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+    return true;
+  }
+  function renderFire(ctx, scene, h, camX, camY, time) {
+    if (!inLava(scene)) return false;
+    const x = h.x - camX + h.w / 2, y = h.y - camY + h.h;
+    if (h.delay > 0) return renderFireWarn(ctx, scene, x, y, time);
+    const k = Math.min(1, (1 - h.t) / 0.1 + 0.25) * Math.min(1, h.t / 0.2 + 0.1);
+    const glow = ctx.createRadialGradient(x, y - 70, 10, x, y - 70, 120);
+    glow.addColorStop(0, 'rgba(255,150,40,0.45)'); glow.addColorStop(1, 'rgba(255,110,20,0)');
+    ctx.save();
+    ctx.fillStyle = glow; ctx.fillRect(x - 120, y - 190, 240, 240);
+    [['#ff4a12', 1, 1], ['#ff8a1e', 0.78, 0.9], ['#ffd040', 0.52, 0.74], ['#fff6c0', 0.26, 0.5]].forEach(([c, ws, hs], n) => {
+      const w = (h.w / 2 + 3) * ws, H = (h.h + 8) * hs * k, N = 12;
+      const edge = (i, s) => {
+        const t = i / N, wob = Math.sin(time * 16 - t * 9 + n * 1.3) * 5 * t * ws;
+        return [x + wob + s * w * (1 - Math.pow(t, 3)) * (0.86 + 0.14 * Math.sin(time * 21 - t * 13 + s * 2 + n)), y + 3 - t * H];
+      };
+      ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - w, y + 3);
+      for (let i = 1; i <= N; i++) ctx.lineTo(...edge(i, -1));
+      for (let i = N; i >= 0; i--) ctx.lineTo(...edge(i, 1));
+      ctx.quadraticCurveTo(x, y + 9, x - w, y + 3); ctx.fill();
+    });
+    ctx.restore();
+    return true;
+  }
+  // كرة حمم بذيل نار، وصخرة متساقطة بحافة متوهجة
+  function renderShot(ctx, scene, p, x, y, time) {
+    if (!inLava(scene) || (p.kind !== 'magma' && p.kind !== 'rock')) return false;
+    const magma = p.kind === 'magma', v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v;
+    ctx.save();
+    for (let i = 5; i > 0; i--) {
+      ctx.globalAlpha = (magma ? 0.5 : 0.28) * (1 - i / 6);
+      ctx.fillStyle = i > 3 ? '#ff5a1a' : '#ffa030';
+      ctx.beginPath(); ctx.arc(x - ux * i * 5, y - uy * i * 5 + Math.sin(time * 20 + i) * 1.2, 8 - i, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1; ctx.translate(x, y); ctx.rotate(p.x * 0.03 + p.life * 5);
+    const g = ctx.createRadialGradient(-2, -3, 1, 0, 0, 9);
+    if (magma) { g.addColorStop(0, '#fff3a0'); g.addColorStop(0.5, '#ff9a24'); g.addColorStop(1, '#d83a10'); }
+    else { g.addColorStop(0, '#b08ac0'); g.addColorStop(0.6, '#6a4480'); g.addColorStop(1, '#3a2048'); }
+    ctx.fillStyle = g; ctx.strokeStyle = magma ? '#7a2410' : '#ff8a30'; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < 9; i++) { const a = i * 0.698, r = magma ? 8.5 : 9 + (i % 3) - 1; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    ctx.closePath(); ctx.fill(); if (!magma) ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-5, -4); ctx.lineTo(0, 0); ctx.lineTo(5, -3); ctx.moveTo(0, 0); ctx.lineTo(-1, 6); ctx.stroke();
     ctx.restore();
     return true;
   }
@@ -379,7 +450,7 @@
   }
 
   RN.Env3D = {
-    hash, active, waiting, load, renderBack, renderFront, renderEntity, renderTile, renderEnemy, renderBoss, renderWait,
+    hash, active, waiting, load, renderBack, renderFront, renderEntity, renderTile, renderEnemy, renderBoss, renderFireWarn, renderFire, renderShot, renderWait,
     // يبدأ التحميل أثناء القائمة كي تكون المرحلة جاهزة عند دخولها
     preload() { if (MODE !== '2d' && RN.Save.settings.quality > 0) load(LEVELS[0]); },
   };

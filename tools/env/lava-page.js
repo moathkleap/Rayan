@@ -265,4 +265,54 @@ window.bakeSprites=()=>{const cv=document.createElement('canvas');cv.width=2048;
  return{url:blobURL(o,.9),K,meta}};
 // الغيوم: كل غيمة في صورتها داخل ورقة واحدة
 window.bakeClouds=()=>{const cl=[],cc=document.createElement('canvas');cc.width=560;cc.height=1400;/* مجموع ارتفاعات الغيوم الخمس نحو 1200 */const g=cc.getContext('2d');let yy=0;[.8,.62,.9,.55,.72].forEach((s,i)=>{const sx=VW/2+1600*i*D/(D+5600),sy=VH/2-UP+UP*D/(D+5600);const w=Math.round(230*s+20),h=Math.round(90*s+54);g.drawImage(shoot(SC,persp(sx-w/2,sx+w/2,sy-h+36,sy+36),w*2,h*2),0,yy);cl.push({y:yy,w,h});yy+=h*2+2});const c2=document.createElement('canvas');c2.width=560;c2.height=yy;c2.getContext('2d').drawImage(cc,0,0);return{url:blobURL(c2,.88),list:cl}};
+// ===== زعيم البراكين: وحش الحمم =====
+window.bakeBoss=()=>{const PI2=6.283,Sn=Math.sin,Cs=Math.cos;
+const PALB={P:{a:'#4b2f78',b:'#8a5cc0',h:'#5a3a8c',h2:'#9a70cc',cr:'#c060ff',brow:'#2a1450'},C:{a:'#70788c',b:'#b4bccb',h:'#7c8498',h2:'#c0c8d4',cr:'#93a0b8',brow:'#474e60'}};
+// قشرة صخرية بشقوق حمم، بمواضع خلايا ثابتة لكل قطعة
+const plateG={};
+const plate=(s,n,det,c1,c2,glo)=>{const key=[s,n,det,c1,c2,glo.toFixed(2)].join();if(plateG[key])return plateG[key];const g=mergeVertices((()=>{const k=new THREE.IcosahedronGeometry(1,det);k.deleteAttribute('uv');k.deleteAttribute('normal');return k})(),1e-4),p=g.attributes.position,Q_=[],N=[];for(let k=0;k<n;k++){const u=1-2*(k+.5)/n,t=k*2.4+s+(hash(k,s,4)-.5)*.6,r=Math.sqrt(1-u*u);N.push([r*Cs(t),u,r*Sn(t)])}
+ for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const wx=v.x+(noise(v.x*3+s,v.y*3,v.z*3)-.5)*.22,wy=v.y+(noise(v.x*3,v.y*3+s,v.z*3)-.5)*.22;let A=9,B=9,id=0;for(let k=0;k<n;k++){const d=Math.hypot(wx-N[k][0],wy-N[k][1],v.z-N[k][2]);if(d<A){B=A;A=d;id=k}else if(d<B)B=d}const e=B-A;Q_.push([e,id]);v.multiplyScalar(.9+.1*sm(g01(e/.2))+.07*(hash(id,s,1)-.3)+.03*fbm(v.x*4,v.y*4,v.z*4+s));p.setXYZ(i,v.x,v.y,v.z)}
+ g.computeVertexNormals();vcol(g,(X,Y,Z,i)=>mix(c1,c2,g01(.38+Y*.38+(hash(Q_[i][1],s,2)-.5)*.65+(fbm(X*5,Y*5,Z*5)-.45)*.5)).multiplyScalar(.45+.55*g01(Q_[i][0]/.11)));gcol(g,(X,Y,Z,i)=>{const k=g01(1-Q_[i][0]/.085);return LC(.25+.5*k).multiplyScalar(k*glo)});return plateG[key]=g};
+const plM=gm(std({vertexColors:true,roughness:.62}));
+const beast=q=>{const p=Object.assign({y:0,lean:0,yaw:.42,tw:0,mouth:.35,glow:1,fire:1,legL:0,legR:0,L:[-52,34,16],R:[52,34,16],hy:0,hr:0,ball:0,cool:0,stars:null,mood:'a',sm:0},q),c=PALB[p.cool?'C':'P'],g=p.cool?.0:p.glow;
+ const W=new THREE.Group();S.add(W);W.rotation.y=p.yaw;const G=new THREE.Group();G.position.y=p.y;G.rotation.set(p.lean,p.tw,0);W.add(G);
+ const pl=(T,x,y,z,a,b,d,s,n,det=26,c1=c.a,c2=c.b,gl=g*1.25)=>{const m=add(plate(s,n,det,c1,c2,gl),plM,x,y,z,T);m.scale.set(a,b,d);return m};
+ const limb=(A,B,r,s)=>{const m=pl(G,...A.clone().add(B).multiplyScalar(.5).toArray(),r,A.distanceTo(B)*.62,r,s,12,18);m.quaternion.setFromUnitVectors(V3(0,1,0),B.clone().sub(A).normalize());return m};
+ const hot=p.cool?std({color:'#8e97a8',roughness:.9}):hotM,hy_=p.cool?std({color:'#a7b0bf'}):hotY,dk=std({color:p.cool?'#5a6274':'#3a1c30',roughness:.8});
+ // ساقان لا تتبعان انحناء الجسد
+ for(const [k,l] of[[-1,p.legL],[1,p.legR]]){pl(W,k*23,15+Math.max(0,l)*7,l*7,16,16,17,3+k,14,20);pl(W,k*25,6.5+Math.max(0,l)*8,8+l*8,18,8,20,8+k,12,18);for(const j of[-1,0,1]){const t=add(new THREE.ConeGeometry(4,9,7),dk,k*25+j*9,4.5+Math.max(0,l)*8,26+l*8,W);t.rotation.x=1.2}}
+ // الجذع وفرن متوهج في بطنه
+ pl(G,0,58,-3,46,38,35,1,30,48);pl(G,0,80,-8,40,24,30,5,20,30);
+ {const f=add(new THREE.TorusGeometry(17.5,5,10,9),std({color:c.a,flatShading:true,roughness:.7}),0,50,29,G);f.rotation.x=-.12;const o=add(new THREE.SphereGeometry(16,36,24),hot,0,50,26,G);o.scale.z=.45;for(let i=0;i<3;i++){const b=add(new THREE.CapsuleGeometry(2.3,27,6,10),dk,-9+i*9,50,33.6,G);b.scale.y=i===1?1:.86}if(g>.05){const l=S;S=G;spr(glowT,0,50,44,74,.34*g);S=l}}
+ // فوهة على الظهر
+ {const cg=new THREE.CylinderGeometry(13,24,24,40,10,true),pp=cg.attributes.position;for(let i=0;i<pp.count;i++){const a=Math.atan2(pp.getZ(i),pp.getX(i)),Y=pp.getY(i)/24+.5,f=1+.16*(fbm(a*2+4,Y*3,2)-.45)+(Y>.95?.07*Sn(a*6):0);pp.setXYZ(i,pp.getX(i)*f,pp.getY(i)+(Y>.95?2.2*Sn(a*5):0),pp.getZ(i)*f)}cg.computeVertexNormals();vcol(cg,(x,y)=>mix(c.b,c.a,g01(y/24+.5)));gcol(cg,(x,y,z)=>{const a=Math.atan2(x,z),k=g01(1-Math.abs(Sn(a*2.5+.5*Sn(y*.22)))*3.2);return LC(.5).multiplyScalar(k*1.5*g)});add(cg,gm(std({vertexColors:true,side:THREE.DoubleSide,map:ashT,roughness:.75})),0,106,-14,G).rotation.x=-.14;add(new THREE.CylinderGeometry(12,12,2,28),hot,0,114.5,-15.4,G).rotation.x=-.14;
+  if(!p.cool&&p.fire>0)flame(0,111,-15,24*p.fire,G,p.ph||0);if(p.cool){const st=soft('rgba(235,240,250,.75)','rgba(220,228,240,0)'),l=S;S=G;for(let i=0;i<5;i++)spr(st,Sn(i*1.7+(p.stars||0))*5+i*2.4,121+i*9,-10,19+i*7,.85-i*.13,false);S=l}else{const l=S;S=G;spr(glowT,0,124,-4,95*p.fire,.55);S=l}}
+ // رأس
+ const H=new THREE.Group();H.position.set(0,84+p.hy,27);H.rotation.set(p.hr,0,p.cool?.14:0);G.add(H);const hp=(...a)=>pl(H,...a);
+ hp(0,6,0,27,20,21,7,20,34,c.h,c.h2,g*.9);
+ {const o=p.mouth*13;hp(0,-9-o,3,22,9.5,18,9,14,24,c.h,c.h2,g*.9);const mo=add(new THREE.SphereGeometry(1,32,22),p.cool?std({color:'#4c5468'}):new THREE.MeshBasicMaterial({color:'#ff7a18',toneMapped:false}),0,-4-o*.5,9.5,H);mo.scale.set(17.5,4.4+o*.62,11.6);if(!p.cool){const m2=add(new THREE.SphereGeometry(1,24,16),hotY,0,-7-o*.75,11,H);m2.scale.set(12.5,2+o*.3,10.6)}
+  const iv=std({color:p.cool?'#d8dce4':'#ffeccb',roughness:.4});for(const k of[-1,1]){const t=add(new THREE.ConeGeometry(3.6,14,14),iv,k*14.5,-1-o,16,H);t.rotation.set(.12,0,-k*.12);for(const j of[4,9]){const u=add(new THREE.ConeGeometry(2.1,6,10),iv,k*j,-1.6,20.6-j*.24,H);u.rotation.x=Math.PI}}}
+ for(const k of[-1,1]){// قرون ملتفة بحلقات ذهبية
+  const cv=new THREE.CatmullRomCurve3([[19,16,-2],[32,21,-3],[40,34,1],[36,49,7]].map(a=>V3(a[0]*k,a[1],a[2]))),n=30,hg=new THREE.TubeGeometry(cv,n,1,14),pp=hg.attributes.position;for(let i=0;i<=n;i++){const q0=cv.getPointAt(i/n),r=7.6*Math.pow(1-i/n,.75)+.3;for(let j=0;j<=14;j++){const z=i*15+j;pp.setXYZ(z,q0.x+(pp.getX(z)-q0.x)*r,q0.y+(pp.getY(z)-q0.y)*r,q0.z+(pp.getZ(z)-q0.z)*r)}}hg.computeVertexNormals();vcol(hg,(x,y,z,i)=>mix(p.cool?'#6a7284':'#33203c',p.cool?'#c8ced8':'#ffb060',g01(((i/15|0)/n-.45)*1.9)));add(hg,std({vertexColors:true,roughness:.42}),0,0,0,H);const r=add(new THREE.TorusGeometry(7.2,1.7,10,28),p.cool?hot:goldM,k*25.5,18.2,-2.6,H);r.rotation.set(0,1.25*k,0);
+  if(p.cool){const x=k*9.6,e=add(new THREE.SphereGeometry(6.2,26,18),std({color:'#eef1f6',roughness:.4}),x,8,16,H);e.scale.z=.6;const sp_=[];for(let i=0;i<=40;i++){const a=i/40*PI2*2.2,r0=.4+i/40*4.3;sp_.push(V3(Cs(a*k)*r0,Sn(a*k)*r0,0))}add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp_),60,.72,7),std({color:'#3c4458'}),x,8,20,H)}
+  else eye(H,k*9.6,8,16.4,1.55,.1,'#ff9a12',k*.18);
+  const b=pl(H,k*10.4,17.4-(p.cool?-2:0),17,11.5,4.6,6.6,13+k,8,14,c.brow,c.a,0);b.rotation.z=k*(p.cool?-.3:.36)}
+ {const n=pl(H,0,1.6,20.5,5.6,4,4.4,17,7,14,c.h,c.h2,g*.4)}
+ // أكتاف وأذرع وقبضات
+ for(const [k,h] of[[-1,p.L],[1,p.R]]){const A=V3(k*43,80,0),B=V3(...h),E=A.clone().add(B).multiplyScalar(.5).add(V3(k*13,B.y>A.y?-6:2,-7));limb(A,E,12.5,21+k);limb(E,B,14.5,25+k);pl(G,k*42,83,-1,22,19,21,29+k,16,28);
+  for(const [x,y,z,l,r] of[[-7,15,2,17,.42],[4,18,-2,23,-.06],[12,12,3,15,-.62]]){const t=add(new THREE.ConeGeometry(5,l,6),obs(c.cr,p.cool?.05:.4),k*(42+x*1),83+y+l*.12,z,G);t.rotation.z=k*r}
+  const F=new THREE.Group();F.position.copy(B);G.add(F);pl(F,0,0,0,18,17,18,33+k,14,28);const up=B.y>95;for(let j=0;j<4;j++){const a=(j-1.5)*.42;pl(F,Sn(a)*15,(up?6:-6),Cs(a)*15,5.6,7,5.6,41+j,7,12)}pl(F,-k*13,2,9,5.6,8,5.6,47,7,12);
+  if(p.ball&&k===p.bk){const o=add(new THREE.IcosahedronGeometry(1,24),new THREE.MeshBasicMaterial({map:lavT,toneMapped:false}),B.x,B.y+27*p.ball,B.z+4,G);o.scale.setScalar(16*p.ball);const l=S;S=G;spr(glowT,B.x,B.y+27*p.ball,B.z+12,74*p.ball,.6);S=l}}
+ if(p.stars!==null)for(let i=0;i<5;i++){const a=p.stars+i*PI2/5,s=new THREE.Shape();for(let j=0;j<10;j++){const r=j%2?2.6:6,t=j*.6283+1.571;s[j?'lineTo':'moveTo'](Cs(t)*r,Sn(t)*r)}const m=add(new THREE.ExtrudeGeometry(s,{depth:1.6,bevelSize:.6,bevelThickness:.6,bevelSegments:2}),goldM,Cs(a)*48,134+Sn(a)*6,34+Sn(a)*20,W);m.rotation.y=-p.yaw+a*.2}
+ return W};
+const BP={
+ move:t=>{const s=Sn(t*PI2),c=Cs(t*PI2);return{y:Math.abs(c)*2.4-1,legL:s,legR:-s,tw:s*.09,L:[-55,33+Math.abs(s)*3,16-s*15],R:[55,33+Math.abs(s)*3,16+s*15],mouth:.22+.1*c,hy:c*1,ph:t*PI2,fire:.92+.1*s}},
+ lob:t=>({y:Sn(t*PI2)*1.2,tw:-.22,lean:-.1,R:[58,116+Sn(t*PI2)*2,-8],L:[-52,42,26],bk:1,ball:.95+.1*Sn(t*PI2),mouth:.75,hr:-.08,fire:1.25,ph:t*PI2}),
+ erupt:t=>({y:-9+Sn(t*PI2)*1,lean:.26,L:[-44,25,40],R:[44,25,40],mouth:.95,hr:-.2,hy:-2,glow:1.7+.3*Sn(t*PI2),fire:1.5+.15*Sn(t*PI2),ph:t*PI2}),
+ rocks:t=>({y:Sn(t*PI2)*1.4,lean:-.14,L:[-56,130+Sn(t*PI2)*3,4],R:[56,130-Sn(t*PI2)*3,4],mouth:1.05,hr:-.14,hy:2,glow:1.35,fire:1.35,ph:t*PI2}),
+ stun:t=>({cool:1,y:-8+Sn(t*PI2)*.8,lean:.16,L:[-56,26,16],R:[56,26,16],mouth:.45,hr:.14,hy:-5,tw:Sn(t*PI2)*.05,stars:t*PI2/5})};
+const BCAM=(W,H,AX,AY)=>{const o=new THREE.OrthographicCamera(-AX,W-AX,AY,AY-H,1,2000);o.position.set(0,0,800);o.updateProjectionMatrix();const sh=new THREE.Matrix4().set(1,0,0,0,0,1,-SLOPE,-SLOPE*800,0,0,1,0,0,0,0,1);o.projectionMatrix.multiply(sh);o.projectionMatrixInverse.copy(o.projectionMatrix).invert();return o};
+const BN={move:8,lob:4,rocks:4,erupt:4,stun:8},K=2,W=230,H=230,AX=115,AY=190,cam=BCAM(W,H,AX,AY),cols_=5,tot=Object.values(BN).reduce((a,b)=>a+b),w=W*K,h=H*K,cv=cvs(cols_*w,Math.ceil(tot/cols_)*h),g=cv.getContext('2d'),meta={};g.imageSmoothingQuality='high';let n=0;
+for(const nm in BN){meta[nm]=[];for(let i=0;i<BN[nm];i++,n++){while(SP.children.length>4)SP.remove(SP.children[4]);S=SP;seed=5;beast(BP[nm](i/BN[nm]));const at=[(n%cols_)*w,(n/cols_|0)*h];g.drawImage(shoot(SP,cam,W*3,H*3),...at,w,h);meta[nm].push(at)}}
+return{url:blobURL(cv,.9),meta:{w:W,h:H,ax:AX,ay:AY,K,shadow:66,fr:meta}}};
 window.done=true;

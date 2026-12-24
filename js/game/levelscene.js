@@ -436,6 +436,7 @@ window.RN = window.RN || {};
 
       // مخاطر
       for (const h of this.hazards) {
+        if (h.kind === 'fire' && RN.Env3D.renderFire(ctx, this, h, this.camX, this.camY, time)) continue;
         if (h.delay > 0) continue;
         const hx = h.x - this.camX, hy = h.y - this.camY;
         if (h.kind === 'fire') {
