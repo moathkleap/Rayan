@@ -169,7 +169,7 @@ if(WHAT==='front'){for(const q of secrets){const k=4,m0=22,cw=128+m0*2,topY=q.y-
  const f=g.createLinearGradient(0,ry+20,0,ry+33);f.addColorStop(0,'rgba(255,190,150,0)');f.addColorStop(1,'rgba(240,180,150,.9)');g.fillStyle=f;g.fillRect(0,ry+18,cw,18);const sh=g.createLinearGradient(0,up-16,0,up+20);sh.addColorStop(0,'rgba(24,6,30,.8)');sh.addColorStop(1,'rgba(24,6,30,0)');g.fillStyle=sh;g.fillRect(0,0,cw,up+20);g.restore();
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const z=FR+40,mm=new THREE.Mesh(new THREE.PlaneGeometry(cw,ch),new THREE.MeshBasicMaterial({map:t,transparent:true,toneMapped:false,fog:false}));mm.position.set(q.x+64,-(topY-up+ch/2)+SLOPE*z,z);mm.renderOrder=5;SF.add(mm)}}
 // ===== الخلفية =====
-if(WHAT!=='front'&&WHAT!=='foes'){S=SV;const base=-1010,rivC=z=>cx+60+Math.sin(z*.0021+.4)*330,riv=(X,z)=>Math.abs(X-rivC(z));
+if(WHAT==='shared'||WHAT==='back'){S=SV;const base=-1010,rivC=z=>cx+60+Math.sin(z*.0021+.4)*330,riv=(X,z)=>Math.abs(X-rivC(z));
 const HT=(X,z)=>{const b=sm(g01((riv(X,z)-120-70*noise(z*.004,2)-50*noise(X*.01,z*.01,3))/420));return base-26+b*(44+fbm(X*.0018,z*.0018,2)*330+fbm(X*.007,z*.007,5)*50)+g01((-z-1200)/2600)*170*b};
 const RK=TH.rock;
 {const g=new THREE.PlaneGeometry(9000,4200,560,280);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++){const X=p.getX(i)+cx,z=p.getZ(i)-2400;p.setXYZ(i,X,HT(X,z),z)}g.computeVertexNormals();const n=g.attributes.normal;vcol(g,(X,Y,z,i)=>mix(RK[1],RK[0],g01(.1+n.getX(i)*1.1+(n.getY(i)-.7)*1.4+fbm(X*.004,z*.004,8)*.6)).lerp(C('#c4605a'),g01(1-(Y-base)/70)*.55));
