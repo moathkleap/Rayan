@@ -142,6 +142,35 @@ window.RN = window.RN || {};
       // ضبط العرض الفعلي ليشمل كل ما وُلِّد (قد يكون أوسع من العرض المخطط)
       // مع البقاء ضمن السعة المخصّصة، فلا يُحاط الهدف بجدار ويبقى المستوى مكتملًا.
       this.w = Math.min(this.stride - 1, g.x + 2);
+      if (wi === 2) this._wolves([1, 1, 2, 2, 2, 2, 3][li]);
+    }
+
+    // ذئاب الجليد: تُضاف بعد التوليد بلا أرقام عشوائية، فتبقى الخرائط كما هي.
+    // على أرض مستوية مكشوفة، بعيدًا عن البداية ونقاط الحفظ والهدف وبقية الأعداء،
+    // ولا تكون على جزيرة ضيقة ولا عند لغز
+    _wolves(n) {
+      const t = T(), spots = [];
+      const top = (x) => { for (let y = 0; y < this.h; y++) if (this.tileAt(x, y) === t.ICE) return y; return -1; };
+      const clear = (x, y) => [1, 2, 3].every((d) => this.tileAt(x, y - d) === t.EMPTY);
+      const near = (x, list, d) => list.some((e) => Math.abs(e.x / 32 - x) < d);
+      const calm = this.entities.filter((e) => e.type === 'checkpoint');
+      const puzzles = this.entities.filter((e) => ['lever', 'button', 'torch'].includes(e.type));
+      const room = (x) => { let a = x, b = x; while (top(a - 1) >= 0) a--; while (top(b + 1) >= 0) b++; return b - a + 1; };
+      for (let x = 18; x < this.goal.x / 32 - 12; x++) {
+        const y = top(x);
+        if (y < 0 || near(x, calm, 7) || near(x, puzzles, 5) || room(x) < 12 || near(x, this.enemies, 5)) continue;
+        let flat = true;
+        for (let k = -2; k <= 3 && flat; k++) flat = top(x + k) === y && clear(x + k, y);
+        if (flat) spots.push([x, y]);
+      }
+      const placed = [];
+      for (let i = 1; i <= n; i++) {
+        // موزعة على طول المرحلة: أقرب مكان مناسب من موضع كل ذئب
+        const want = (this.w * i) / (n + 1);
+        const free = spots.filter(([x]) => !near(x, placed, 14)).sort((p, q) => Math.abs(p[0] - want) - Math.abs(q[0] - want));
+        if (free.length) placed.push({ type: 'snowWolf', x: free[0][0] * 32, y: (free[0][1] - 1) * 32 });
+      }
+      this.enemies.push(...placed);
     }
 
     _groundTile() {

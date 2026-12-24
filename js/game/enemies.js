@@ -145,6 +145,7 @@ window.RN = window.RN || {};
             // وثبة عند الاقتراب
             if (distP < 90 && this._onGround && Math.random() < 0.02) { this.vy = -420; }
           } else this._walk(level, dt, d.speed * 0.6);
+          if (this.y > level.h * 32 + 100) this.dead = true; // قفز فسقط في الحفرة
           break;
         }
 
