@@ -264,6 +264,8 @@ window.RN = window.RN || {};
         ctx.fillStyle = '#ffffff';
         ctx.font = `bold ${13 * ts}px sans-serif`;
         ctx.textAlign = 'center';
+        ctx.lineJoin = 'round'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(20,24,60,0.75)';
+        ctx.strokeText(RN.t('bosses')[scene.level.wi], RN.VW / 2, by - 14);
         ctx.fillText(RN.t('bosses')[scene.level.wi], RN.VW / 2, by - 14);
       }
 
@@ -272,8 +274,12 @@ window.RN = window.RN || {};
         ctx.fillStyle = `rgba(255,255,255,${Math.min(1, 6 - scene.time)})`;
         ctx.font = `${15 * ts}px sans-serif`;
         ctx.textAlign = 'center';
-        ctx.fillText(scene.level.isBoss ? RN.t('defeatBoss') : RN.t('findExit'), RN.VW / 2,
-          RN.VH - (scene.level.isBoss ? 56 + 24 * ts : 70)); // فوق اسم الزعيم مهما كبر الخط
+        // فوق اسم الزعيم مهما كبر الخط، بحدّ داكن كي يُقرأ فوق السحاب الأبيض
+        const msg = scene.level.isBoss ? RN.t('defeatBoss') : RN.t('findExit'), my = RN.VH - (scene.level.isBoss ? 56 + 24 * ts : 70);
+        ctx.lineJoin = 'round'; ctx.lineWidth = 3.5;
+        ctx.strokeStyle = `rgba(20,24,60,${0.75 * Math.min(1, 6 - scene.time)})`;
+        ctx.strokeText(msg, RN.VW / 2, my);
+        ctx.fillText(msg, RN.VW / 2, my);
       }
     },
 

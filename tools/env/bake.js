@@ -6,7 +6,7 @@
    والعمل: <رقم العالم>-<shared|boss|مرحلة>، مثل 0-shared 0-boss 1-3 */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
 const [, , THREE_DIR, ...JOBS] = process.argv, ROOT = path.resolve(__dirname, '../..'), ART = path.join(ROOT, 'art/env');
-const WORLDS = [{ dir: 'forest', page: 'bake-page.js' }, { dir: 'desert', page: 'desert-page.js' }, { dir: 'ice', page: 'ice-page.js' }, { dir: 'lava', page: 'lava-page.js' }];
+const WORLDS = [{ dir: 'forest', page: 'bake-page.js' }, { dir: 'desert', page: 'desert-page.js' }, { dir: 'ice', page: 'ice-page.js' }, { dir: 'lava', page: 'lava-page.js' }, { dir: 'sky', page: 'sky-page.js' }];
 const THEMES = ['day', 'gold', 'eve', 'storm'];
 const LEVEL_THEME = ['day', 'day', 'gold', 'gold', 'eve', 'eve', 'storm', 'storm'];
 const MIME = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
@@ -64,6 +64,7 @@ const save = (dir, n, u) => fs.writeFileSync(path.join(dir, n + '.webp'), Buffer
       const p = await open(`${L(job)}&what=front&theme=${theme}`);
       fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
       for (let i = 0; ; i++) { const o = await p.evaluate(`bakeFront(${i})`); if (!o) break; if (o.empty) continue; save(dir, o.name, o.url); meta.front.push([o.name, ...rect(o)]); }
+      Object.assign(meta, await p.evaluate('window.extras ? extras() : {}'));
       fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta)); await p.close();
     }
     console.log('تم', name);

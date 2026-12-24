@@ -12,6 +12,7 @@
     { dir: 'desert', boss: '1-7', wait: ['#3b8fd0', '#e0a552'] },
     { dir: 'ice', boss: '2-7', wait: ['#2f7fd0', '#bfe0f8'] },
     { dir: 'lava', boss: '3-7', wait: ['#6a3a86', '#f08a5a'] },
+    { dir: 'sky', wait: ['#3f8ce0', '#f4ecff'] },
   ];
   const LEVELS = WORLDS.flatMap((_, w) => [0, 1, 2, 3, 4, 5, 6, 7].map((l) => w + '-' + l));
   const worldOf = (key) => WORLDS[key.split('-')[0]];
@@ -68,7 +69,7 @@
     // مرحلة واحدة في الذاكرة: صور المرحلة السابقة تُحرَّر
     for (const k in sets) { if (sets[k].ready) free(sets[k].own); else sets[k].dropped = true; delete sets[k]; }
     const { dir, boss } = worldOf(key);
-    const set = sets[key] = { ready: false, failed: false };
+    const set = sets[key] = { key, ready: false, failed: false };
     set.promise = (async () => {
       const [sh, m] = await Promise.all([loadShared(dir), json(`art/env/${key}/meta.json`)]);
       const [front, back] = await Promise.all([
@@ -203,6 +204,11 @@
       // يفتح فمه أو تشتعل فوهته قبيل الرمي
       case 'fireImp': sprite(ctx, set, e.shootCd < 0.35 ? 'fireImpHot' : 'fireImp', a * 10, 0, 0); return true;
       case 'magmaTurret': sprite(ctx, set, e.shootCd < 0.45 ? 'magmaTurretFire' : 'magmaTurret', a * 9, 0, 0); return true;
+      case 'stormBird': sprite(ctx, set, e.state === 'dive' ? 'stormBirdDive' : 'stormBird', a * 12, 0, 0); return true;
+      case 'cloudJelly': sprite(ctx, set, 'cloudJelly', a * 8, 0, 0); return true;
+      case 'windWisp': sprite(ctx, set, 'windWisp', a * 14, 0, 0); return true;
+      // يفتح فمه وتلمع الشرارة قبيل إطلاق البرق
+      case 'skyDrake': sprite(ctx, set, e.shootCd < 0.35 ? 'skyDrakeHot' : 'skyDrake', a * 10, 0, 0); return true;
       default: return false;
     }
   }
@@ -347,13 +353,42 @@
       ctx.drawImage(set.img.clouds, 0, c.y, c.w * 2, c.h * 2, x, y, c.w, c.h);
     }
     lay('mountains', 0.04);
+    if (set.key[0] === '4' && set.m.theme === 'storm') bolt(ctx, time);
     lay('valley', 0.1);
   }
 
-  function renderFront(ctx, set, level, camX, camY) {
+  // برق بعيد خلف القصر كل بضع ثوانٍ: خط رفيع يخفت بلطف، بلا وميض يملأ الشاشة
+  function bolt(ctx, time) {
+    const n = Math.floor(time / 4.2), t = time - n * 4.2;
+    if (t > 0.7) return;
+    const rnd = (i) => { const s = Math.sin(n * 91.7 + i * 47.3) * 43758.5; return s - Math.floor(s); };
+    const path = (x, y, i, k) => { ctx.moveTo(x, y); for (let j = 0; j < k; j++) { x += (rnd(i + j) - 0.5) * 54; y += 20 + rnd(i + j + 9) * 22; ctx.lineTo(x, y); if (j === 2 && k > 5) path(x, y, i + 30, 4), ctx.moveTo(x, y); } };
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, t / 0.08) * (1 - t / 0.7);
+    ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.beginPath(); path(120 + rnd(1) * 720, 50 + rnd(2) * 40, 3, 8);
+    ctx.strokeStyle = 'rgba(140,190,255,0.25)'; ctx.lineWidth = 16; ctx.stroke();
+    ctx.strokeStyle = 'rgba(170,210,255,0.5)'; ctx.lineWidth = 7; ctx.stroke();
+    ctx.strokeStyle = '#fffbe6'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.restore();
+  }
+
+  function renderFront(ctx, set, level, camX, camY, time) {
     for (const [n, x, y, w, h] of set.m.front) {
       if (x - camX > RN.VW || x + w < camX || y - camY > RN.VH || y + h < camY) continue;
       ctx.drawImage(set.img[n], x - camX, y - camY, w, h);
+    }
+    // ماء الشلالات يجري فوق الصورة
+    for (const [fx, top] of set.m.falls || []) {
+      const x = fx - camX, y0 = top - camY + 14, len = Math.max(0, 868 - top - 14);
+      if (x < -40 || x > RN.VW + 40 || len < 40) continue;
+      for (let i = 0; i < 9; i++) {
+        const k = (time * (0.55 + (i % 3) * 0.12) * 220 / len + i * 0.37) % 1, l = 26 + (i % 4) * 9;
+        ctx.globalAlpha = 0.75 * Math.sin(k * Math.PI);
+        ctx.fillStyle = i % 3 ? '#ffffff' : '#bfe4ff';
+        ctx.fillRect(x - 16 + ((i * 11) % 32), y0 + k * (len - l), 2, l);
+      }
+      ctx.globalAlpha = 1;
     }
     // البوابة تختفي بمجرد فتحها
     for (const id in level.gates) {

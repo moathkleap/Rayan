@@ -423,7 +423,7 @@ window.RN = window.RN || {};
       if (env) {
         RN.Env3D.renderBack(ctx, env, this.level, this.camX, this.camY, time);
         this.bg.renderLife(ctx, this.camX, time);
-        RN.Env3D.renderFront(ctx, env, this.level, this.camX, this.camY);
+        RN.Env3D.renderFront(ctx, env, this.level, this.camX, this.camY, time);
       } else {
         this.bg.render(ctx, this.camX, this.camY, time);
       }
