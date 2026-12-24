@@ -228,6 +228,7 @@ window.RN = window.RN || {};
       if (this.state !== 'ceiling' && this.y + this.h < this.groundY) {
         this.y = Math.min(this.y + 500 * dt, this.groundY - this.h);
       }
+      this.x = U.clamp(this.x, 80, scene.level.w * 32 - 80 - this.w); // لا يدخل جدار الساحة
     }
 
     /* ========== ملك الرمال ========== */
