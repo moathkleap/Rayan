@@ -6,7 +6,7 @@
    والعمل: <رقم العالم>-<shared|boss|مرحلة>، مثل 0-shared 0-boss 1-3 */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
 const [, , THREE_DIR, ...JOBS] = process.argv, ROOT = path.resolve(__dirname, '../..'), ART = path.join(ROOT, 'art/env');
-const WORLDS = [{ dir: 'forest', page: 'bake-page.js' }, { dir: 'desert', page: 'desert-page.js' }, { dir: 'ice', page: 'ice-page.js' }, { dir: 'lava', page: 'lava-page.js' }, { dir: 'sky', page: 'sky-page.js', light: 'storm' }];
+const WORLDS = [{ dir: 'forest', page: 'bake-page.js' }, { dir: 'desert', page: 'desert-page.js' }, { dir: 'ice', page: 'ice-page.js' }, { dir: 'lava', page: 'lava-page.js' }, { dir: 'sky', page: 'sky-page.js', light: 'storm' }, { dir: 'stars', page: 'stars-page.js', light: 'storm' }];
 const THEMES = ['day', 'gold', 'eve', 'storm'];
 const LEVEL_THEME = ['day', 'day', 'gold', 'gold', 'eve', 'eve', 'storm', 'storm'];
 const MIME = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };

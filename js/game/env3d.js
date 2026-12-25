@@ -13,6 +13,7 @@
     { dir: 'ice', boss: '2-7', wait: ['#2f7fd0', '#bfe0f8'] },
     { dir: 'lava', boss: '3-7', wait: ['#6a3a86', '#f08a5a'] },
     { dir: 'sky', boss: '4-7', wait: ['#3f8ce0', '#f4ecff'] },
+    { dir: 'stars', boss: null, wait: ['#1f4fb4', '#b8f0f0'] },
   ];
   const LEVELS = WORLDS.flatMap((_, w) => [0, 1, 2, 3, 4, 5, 6, 7].map((l) => w + '-' + l));
   const worldOf = (key) => WORLDS[key.split('-')[0]];
@@ -209,6 +210,11 @@
       case 'windWisp': sprite(ctx, set, 'windWisp', a * 14, 0, 0); return true;
       // يفتح فمه وتلمع الشرارة قبيل إطلاق البرق
       case 'skyDrake': sprite(ctx, set, e.shootCd < 0.35 ? 'skyDrakeHot' : 'skyDrake', a * 10, 0, 0); return true;
+      case 'starWisp': sprite(ctx, set, 'starWisp', a * 12, 0, 0); return true;
+      case 'cometHawk': sprite(ctx, set, e.state === 'dive' ? 'cometHawkDive' : 'cometHawk', a * 12, 0, 0); return true;
+      case 'nebulaJelly': sprite(ctx, set, 'nebulaJelly', a * 8, 0, 0); return true;
+      // تتوهج عصاه قبيل إطلاق البرق
+      case 'starSentinel': sprite(ctx, set, e.shootCd < 0.35 ? 'starSentinelHot' : 'starSentinel', a * 8, 0, 0); return true;
       default: return false;
     }
   }
@@ -364,7 +370,7 @@
   }
 
   function renderShot(ctx, scene, p, x, y, time) {
-    if (p.kind === 'lightning' && inSky(scene)) return renderSpark(ctx, p, x, y, time);
+    if (p.kind === 'lightning' && scene && scene._env && scene.wi >= 4) return renderSpark(ctx, p, x, y, time);
     if (!inLava(scene) || (p.kind !== 'magma' && p.kind !== 'rock')) return false;
     const magma = p.kind === 'magma', v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v;
     ctx.save();
@@ -412,6 +418,7 @@
     }
     lay('mountains', 0.04);
     if (set.key[0] === '4' && set.m.theme === 'storm') bolt(ctx, time);
+    if (set.key[0] === '5') meteor(ctx, time);
     lay('valley', 0.1);
   }
 
@@ -428,6 +435,19 @@
     ctx.strokeStyle = 'rgba(140,190,255,0.25)'; ctx.lineWidth = 16; ctx.stroke();
     ctx.strokeStyle = 'rgba(170,210,255,0.5)'; ctx.lineWidth = 7; ctx.stroke();
     ctx.strokeStyle = '#fffbe6'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.restore();
+  }
+
+  // شهاب يعبر سماء النجوم كل بضع ثوانٍ
+  function meteor(ctx, time) {
+    const n = Math.floor(time / 5.3), t = (time - n * 5.3) / 0.9;
+    if (t > 1) return;
+    const r = Math.abs(Math.sin(n * 91.7) * 43758.5) % 1, x = 240 + r * 680 - t * 230, y = 26 + r * 60 + t * 110;
+    const g = ctx.createLinearGradient(x, y, x + 105, y - 50);
+    g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.25, 'rgba(190,235,255,0.6)'); g.addColorStop(1, 'rgba(160,190,255,0)');
+    ctx.save();
+    ctx.globalAlpha = Math.sin(t * Math.PI);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 3, 0.6, 3.9); ctx.lineTo(x + 105, y - 50); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
 
