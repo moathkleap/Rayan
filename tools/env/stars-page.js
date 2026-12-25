@@ -293,4 +293,60 @@ window.bakeSprites=()=>{const cv=document.createElement('canvas');cv.width=2048;
  return{url:blobURL(o,.9),K,meta}};
 // الأجرام السابحة: كلٌّ في صورته داخل ورقة واحدة
 window.bakeClouds=()=>{const cl=[],cc=document.createElement('canvas');cc.width=560;cc.height=1400;/* مجموع ارتفاعات الغيوم الخمس نحو 1200 */const g=cc.getContext('2d');let yy=0;[.8,.62,.9,.55,.72].forEach((s,i)=>{const sx=VW/2+1600*i*D/(D+5600),sy=VH/2-UP+UP*D/(D+5600);const w=Math.round(230*s+20),h=Math.round(90*s+54);g.drawImage(shoot(SC,persp(sx-w/2,sx+w/2,sy-h+36,sy+36),w*2,h*2),0,yy);cl.push({y:yy,w,h});yy+=h*2+2});const c2=document.createElement('canvas');c2.width=560;c2.height=yy;c2.getContext('2d').drawImage(cc,0,0);return{url:blobURL(c2,.88),list:cl}};
+// ===== زعيم النجوم: المذنّب الأعظم =====
+window.bakeBoss=()=>{const PI2=6.283,Sn=Math.sin,Cs=Math.cos;
+const PALC={
+ F:{r1:'#7a64c8',r2:'#3e3088',r3:'#c0b0f4',gl:'#ffb02e',f0:'#ff4a1e',f1:'#ffa02a',f2:'#fff6c0',cr:'#4ae0ff',ce:'#1a90ff',iris:'#ff5a1e',mouth:'#30103c',in:'#ffc83a'}};
+const GREYC={r1:'#8c9cb8',r2:'#5c6c8c',r3:'#c4d2e4',gl:'#a0a8c0',f0:'#8088a0',f1:'#a0a8bc',f2:'#c8cede',cr:'#b0b6c8',ce:'#000000',iris:'#6a7288',mouth:'#3a4058',in:'#50566c'};
+const boss=(P,q)=>{const p=Object.assign({y:0,yaw:.42,lean:0,roll:0,L:[-52,34,26],R:[56,38,24],fl:0,open:.25,tail:[-1,.42],len:112,charge:0,ang:.35,t:0,st:null,rx:.38,rz:.16,call:0},q),dead=p.st!==null,c=dead?GREYC:PALC[P],a_=p.t*PI2;
+ const W=new THREE.Group();S.add(W);W.position.y=p.y;W.scale.setScalar(1.1);const G=new THREE.Group();G.position.y=46;G.rotation.set(p.lean,p.yaw,p.roll,'YXZ');W.add(G);
+ const go=dead?std({color:'#c2c6d2',metalness:.3,roughness:.45}):goldM;
+ const hl=(col,x,y,z,s,o,g=W)=>{if(dead)return;const l=S;S=g;spr(halo(col),x,y,z,s,o);S=l};
+ const cr=new THREE.MeshPhysicalMaterial({color:c.cr,emissive:c.ce,emissiveIntensity:dead?0:.35,flatShading:true,roughness:.14,clearcoat:1});
+ // ذيل المذنّب: ألسنة لهب متراكبة تنساب خلفه
+ const [tx,ty]=p.tail,fm=(o)=>new THREE.MeshPhysicalMaterial({vertexColors:true,transparent:true,opacity:o,roughness:.35,emissive:c.f0,emissiveIntensity:dead?0:.5,depthWrite:false});
+ const tn=(ox,oy,z,r,L,c0,c1,o,ph)=>{const Q=[];for(let i=0;i<=8;i++){const u=i/8,s=Sn(u*4.4-a_+ph)*9*u;Q.push(V3(ox+tx*L*u-ty*s,46+oy+ty*L*u+tx*s*-1,z-u*6))}const k=tube(W,Q,r,.4,fm(o),36);vcol(k.geometry,(x,y)=>mix(c0,c1,g01(Math.hypot(x-ox,y-46-oy)/L*1.15)));k.castShadow=false};
+ const nx=-ty,ny=tx,sc_=dead?.35:1;
+ for(const [d,r,l,z] of[[0,31,1.12,-26],[20,17,.92,-22],[-20,17,.9,-22]])tn(nx*d,ny*d,z,r,p.len*l*sc_,c.f0,c.f0,.62,d);
+ for(const [d,r,l,z] of[[2,22,.98,-18],[26,11,.72,-16],[-25,11,.7,-16],[13,12,.86,-14],[-13,12,.84,-14]])tn(nx*d,ny*d,z,r,p.len*l*sc_,c.f1,c.f0,.88,d+1);
+ for(const [d,r,l] of[[0,13,.74],[17,7,.52],[-16,7,.5]])tn(nx*d,ny*d,-9,r,p.len*l*sc_,c.f2,c.f1,.95,d+2);
+ if(!dead)for(let i=0;i<9;i++){const u=((i*.37+p.t)%1)*.72,d=Sn(i*4.1)*34,s=add(ST,litM('#ffc21e','#ff9000',.45),nx*d*(1-u*.4)+tx*(40+u*p.len*.75),46+ny*d*(1-u*.4)+ty*(40+u*p.len*.75),-4+i%3*4,W);s.scale.setScalar(1.6+(1-u)*3.2);s.rotation.z=i+p.t*PI2/5;s.castShadow=false}
+ // الجسد: صخرة نجمية بفوهات وشقوق مضيئة
+ {const g=new THREE.SphereGeometry(1,200,140),o=g.attributes.position,gw=[],cc=[];const CR=[];for(let i=0;i<30&&CR.length<11;i++){const a=hash(i,3,7)*PI2,b=hash(i,5,7)*1.7-.85,s=Math.sqrt(1-b*b),v_=[Cs(a)*s,b,Sn(a)*s];if(v_[2]>.52&&Math.abs(v_[1])<.62)continue;if(CR.some(k=>Math.hypot(k[0][0]-v_[0],k[0][1]-v_[1],k[0][2]-v_[2])<.5))continue;CR.push([v_,.15+.13*hash(i,9,7)])}
+  for(let i=0;i<o.count;i++){const x=o.getX(i),y=o.getY(i),z=o.getZ(i),face=sm(g01((z-.45)*3))*g01(1.5-Math.abs(y)*1.4);let h=1+(fbm(x*1.9+z*1.3+5,y*2.1-z*1.1,3)-.5)*.2*(1-face*.7),d=0;for(const [v_,r] of CR){const q_=Math.hypot(x-v_[0],y-v_[1],z-v_[2])/r;if(q_<1.5){const e=Math.exp(-((q_-1)**2)*26);h+=r*(.2*e-(q_<1?.34*(1-q_*q_)**.7:0));d+=(q_<1?.8*(1-q_**4):0)-e*.5}}
+   const ve=g01(1-Math.abs(noise(x*2.3+z*1.7+9,y*2.6-z*1.3+4)-.5)*13)*(1-face)*(1-g01(d));gw.push(ve);cc.push([d,ve,face]);o.setXYZ(i,x*h*37,y*h*36,z*h*35)}
+  g.computeVertexNormals();const k=C(c.gl),A=[];gw.forEach(v_=>{const m=dead?0:v_*(1.1+p.charge*1.2);A.push(k.r*m,k.g*m,k.b*m)});g.setAttribute('aGlow',new THREE.Float32BufferAttribute(A,3));
+  vcol(g,(x,y,z,i)=>{const [d,ve,f]=cc[i],o_=mix(c.r2,c.r1,g01(.42+y/70+(fbm(x*.05+z*.03,y*.06-z*.03,6)-.45)*1.1));return o_.lerp(C(c.r3),g01(-d)*.7+f*.16).multiplyScalar(1-.5*g01(d)).lerp(C(dead?'#40465c':c.gl),ve*.75)});
+  add(g,gm(phy('#fff',{vertexColors:true,roughness:.55,clearcoat:.25})),0,0,0,G)}
+ // تاج بلوري ونجمة على الجبين
+ for(const [an,l,r,z] of[[0,27,6.4,2],[-.42,21,5.4,0],[.42,21,5.4,0],[-.82,15,4.4,-2],[.82,15,4.4,-2]]){const g=new THREE.Group();g.position.set(Sn(an)*32,Cs(an)*32,z);g.rotation.z=-an;G.add(g);add(new THREE.CylinderGeometry(r,r*.75,l*.62,6),cr,0,l*.2,0,g);add(new THREE.ConeGeometry(r,l*.5,6),cr,0,l*.2+l*.56,0,g)}
+ {const m=add(new THREE.TorusGeometry(24,3,14,80),go,0,28,1,G);m.rotation.x=1.571;m.scale.y=.96;const s=add(ST,dead?go:litM('#ffb000','#ff8a00',.35),0,26.5,25.5,G);s.scale.setScalar(8.4);s.rotation.x=-.45}
+ // الوجه
+ if(!dead)for(const k of[-1,1])eye(G,k*12.6,5,31.2,2.05,.12,c.iris,k*.36);
+ else for(const k of[-1,1]){const e=sp(G,k*12.6,5,30.6,9,9,5,std({color:'#fff',roughness:.3}));e.rotation.y=k*.36;const s_=[];for(let i=0;i<=44;i++){const a=i/44*PI2*2.1,r=.5+i/44*6;s_.push(V3(Cs(a*k)*r,Sn(a*k)*r,0))}add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(s_),70,1,7),std({color:'#3c4458'}),k*14.4,5,35.8,G).rotation.y=k*.36}
+ for(const k of[-1,1]){const b=sp(G,k*13.4,15.6,33.4,11,3.6,5,phy(c.r2,{roughness:.5}));b.rotation.set(.1,k*.38,dead?-k*.28:k*.36)}
+ sp(G,0,-2,37,4.2,3.4,3.6,phy(c.r1,{roughness:.5}));
+ {const o=p.open,mw=12.5,mh=2.6+o*8.5;const m=sp(G,0,-13.5-o*2.4,31.2,mw,mh,5.4,std({color:c.mouth,roughness:.7}));m.rotation.x=.3;if(o>.3)sp(G,0,-15.6-o*4.4,33,mw*.68,mh*.5,4.2,new THREE.MeshBasicMaterial({color:c.in,toneMapped:false})).rotation.x=.3;for(const k of[-1,1]){const t=add(new THREE.ConeGeometry(2.6,6,18),phy('#fffdf0'),k*7,-13.4+o*3.4,35.4,G);t.rotation.set(Math.PI+.2,0,0)}}
+ // حلقة ذهبية تدور حولها شظايا نجمية
+ {const R=new THREE.Group();R.position.y=-7;R.rotation.set(p.rx,0,p.rz);G.add(R);const m=add(new THREE.TorusGeometry(52,2.7,14,120),go,0,0,0,R);m.rotation.x=1.571;m.scale.z=.7;const m2=add(new THREE.TorusGeometry(57.5,1.3,10,120),dead?go:new THREE.MeshBasicMaterial({color:c.gl,toneMapped:false}),0,0,0,R);m2.rotation.x=1.571;m2.castShadow=false;for(let i=0;i<8;i++){const a=i*PI2/8+a_/8,s=add(i%2?ST:stG,i%2?(dead?go:litM('#ffb000','#ff8a00',.35)):phy(c.r1),Cs(a)*54,0,Sn(a)*54,R);s.scale.setScalar(i%2?7:5);s.rotation.set(-p.rx*.6,0,0)}}
+ // قبضتان صخريتان طافيتان
+ for(const [k,h] of[[-1,p.L],[1,p.R]]){const g=new THREE.Group();g.position.set(h[0],h[1]-46+0,h[2]);g.rotation.set(h[3]||0,0,h[4]||0);G.add(g);const m=phy(c.r1,{roughness:.5}),d=phy(c.r2,{roughness:.5});sp(g,0,0,0,13.5,12.5,12.5,m);for(let i=0;i<4;i++)sp(g,-7.8+i*5.2,3.4-Math.abs(i-1.5)*.9,10.6,3.7,5.6,5.6,i%2?m:d);const th=sp(g,-k*10.6,-3.4,8,4.4,6.6,4.8,m);th.rotation.z=k*.7;
+  add(new THREE.TorusGeometry(11.6,3,14,60),go,0,-10,-2,g).rotation.x=1.571;for(let i=0;i<3;i++){const x=add(new THREE.ConeGeometry(3,9,6),cr,(i-1)*7,12.6-Math.abs(i-1)*1.6,2,g);x.rotation.z=-(i-1)*.35}
+  if(!dead){const l=S;S=g;for(let i=0;i<3;i++){const y=-16-i*5.4,s=add(new THREE.SphereGeometry(1,20,14),new THREE.MeshBasicMaterial({color:i?c.f1:c.f2,transparent:true,opacity:.9-i*.25,toneMapped:false}),Sn(a_+i+k)*1.6,y,-2,g);s.scale.setScalar(5.6-i*1.6);s.castShadow=false}S=l;hl(c.gl,0,0,-14,56+44*p.call,.35+.4*p.call,g)}}
+ hl(c.f1,0,46,-40,190+16*p.charge,.45+.3*p.charge);
+ // شحنة قبل حلقة الشظايا، ونيازك صغيرة بين يديه حين يستدعي الوابل
+ if(p.charge&&!dead)for(let i=0;i<8;i++){const a=i*PI2/8+a_/8,s=add(ST,litM('#ffb800','#ff9a00',.5),Cs(a)*76,46+Sn(a)*70,26,W);s.scale.setScalar(8);s.rotation.z=a-1.571;hl('#ffdc60',Cs(a)*76,46+Sn(a)*70,20,34,.6)}
+ if(p.call&&!dead)for(let i=0;i<3;i++){const a=-.55+i*.55,x=Sn(a)*66+8,y=104+Cs(a)*22+Sn(a_+i*2)*3,s=add(stG,phy(c.r2),x,y,20,W);s.scale.setScalar(6.5);s.rotation.z=i+a_/3;hl('#ffb040',x,y,12,38,.75)}
+ if(dead)for(let i=0;i<5;i++){const a=p.st+i*PI2/5,m=add(ST,goldM,Cs(a)*36,98+Sn(a)*5,16+Sn(a)*20,W);m.scale.setScalar(6);m.rotation.y=a*.2}
+ return W};
+const BP={
+ orbit:t=>{const s=Sn(t*PI2),c=Cs(t*PI2);return{t,y:4+c*2.5,roll:s*.04,L:[-56,30+s*4,26],R:[58,34-s*4,24],open:.22}},
+ meteors:t=>({t,y:4+Sn(t*PI2)*1.2,lean:-.14,L:[-50,92,18,0,.25],R:[54,96,16,0,-.25],open:.9,call:.85+.15*Sn(t*PI2),tail:[-.96,.12]}),
+ burst:t=>({t,y:5,L:[-38,24,44,.5,.5],R:[40,26,44,.5,-.5],open:.55,charge:.8+.2*Sn(t*PI2),roll:.04*Sn(t*PI2),len:98}),
+ crash:t=>({t,y:8,yaw:.8,lean:.5,L:[-44,58,20,.3,0],R:[34,26,48,.9,0],open:.75,tail:[-.66,.8],len:128,rx:.1}),
+ stun:t=>({t,st:t*PI2/5,y:-7+Sn(t*PI2)*.7,roll:-.1,lean:.12,L:[-58,16,26,0,.5],R:[60,17,26,0,-.5],open:.4,tail:[-.7,.75],len:90,rx:.2,rz:-.2})};
+const BCAM=(W,H,AX,AY)=>{const o=new THREE.OrthographicCamera(-AX,W-AX,AY,AY-H,1,2000);o.position.set(0,0,800);o.updateProjectionMatrix();const sh=new THREE.Matrix4().set(1,0,0,0,0,1,-SLOPE,-SLOPE*800,0,0,1,0,0,0,0,1);o.projectionMatrix.multiply(sh);o.projectionMatrixInverse.copy(o.projectionMatrix).invert();return o};
+const BN={orbit:8,meteors:4,burst:4,crash:4,stun:8},K=2,W=294,H=272,AX=158,AY=212,cam=BCAM(W,H,AX,AY),cols_=6,tot=Object.values(BN).reduce((a,b)=>a+b),w=W*K,h=H*K,cv=cvs(cols_*w,Math.ceil(tot/cols_)*h),g=cv.getContext('2d'),meta={};g.imageSmoothingQuality='high';let n=0;
+for(const nm in BN){meta[nm]=[];for(let i=0;i<BN[nm];i++,n++){while(SP.children.length>4)SP.remove(SP.children[4]);S=SP;seed=5;boss('F',BP[nm](i/BN[nm]));const at=[(n%cols_)*w,(n/cols_|0)*h];g.drawImage(shoot(SP,cam,W*3,H*3),...at,w,h);meta[nm].push(at)}}
+return{url:blobURL(cv,.9),meta:{w:W,h:H,ax:AX,ay:AY,K,shadow:58,fr:meta}}};
 window.done=true;

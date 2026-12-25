@@ -13,7 +13,7 @@
     { dir: 'ice', boss: '2-7', wait: ['#2f7fd0', '#bfe0f8'] },
     { dir: 'lava', boss: '3-7', wait: ['#6a3a86', '#f08a5a'] },
     { dir: 'sky', boss: '4-7', wait: ['#3f8ce0', '#f4ecff'] },
-    { dir: 'stars', boss: null, wait: ['#1f4fb4', '#b8f0f0'] },
+    { dir: 'stars', boss: '5-7', wait: ['#1f4fb4', '#b8f0f0'] },
   ];
   const LEVELS = WORLDS.flatMap((_, w) => [0, 1, 2, 3, 4, 5, 6, 7].map((l) => w + '-' + l));
   const worldOf = (key) => WORLDS[key.split('-')[0]];
@@ -256,6 +256,13 @@
       if (b.state === 'dive') return ['dive', 12];
       return ['hover', 9];
     },
+    cometTitan(b) {
+      if (b.dead || b.stun > 0) return ['stun', 8];
+      if (b.state === 'meteors' || b.state === 'intro') return ['meteors', 8];
+      if (b.state === 'burst') return ['burst', 9];
+      if (b.state === 'crash') return ['crash', 12];
+      return ['orbit', 9];
+    },
   };
   function renderBoss(ctx, scene, b, camX, camY) {
     const set = scene && scene._env, B = set && set.boss, poseOf = BOSS_POSE[b.def.id];
@@ -355,6 +362,64 @@
     return true;
   }
 
+  // نيازك زعيم النجوم: عمود تحذير ودائرة على الأرض مكان السقوط، ثم صخرة بذيل نار
+  const inStars = (scene) => !!(scene && scene._env && scene.wi === 5);
+  function renderMeteorWarn(ctx, scene, x, ground, time) {
+    if (!inStars(scene)) return false;
+    const a = 0.84 + 0.16 * Math.sin(time * 14), g = ctx.createLinearGradient(x - 22, 0, x + 22, 0);
+    g.addColorStop(0, 'rgba(255,120,40,0)'); g.addColorStop(0.5, `rgba(255,150,50,${0.62 * a})`); g.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.save();
+    ctx.fillStyle = g; ctx.fillRect(x - 22, 0, 44, ground);
+    ctx.fillStyle = `rgba(210,20,20,${0.72 * a})`; ctx.strokeStyle = `rgba(255,226,120,${a})`; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(x, ground + 1, 28, 8, 0, 0, 7); ctx.fill(); ctx.stroke();
+    // أسهم نازلة تدل على جهة الخطر
+    ctx.lineWidth = 4; ctx.lineCap = ctx.lineJoin = 'round';
+    for (let i = 0; i < 3; i++) {
+      const k = (time * 1.5 + i / 3) % 1, y = ground - 110 + k * 90;
+      ctx.globalAlpha = Math.sin(k * Math.PI);
+      ctx.beginPath(); ctx.moveTo(x - 9, y - 7); ctx.lineTo(x, y); ctx.lineTo(x + 9, y - 7); ctx.stroke();
+    }
+    ctx.restore();
+    return true;
+  }
+  function renderMeteor(ctx, p, x, y, time) {
+    const v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v, g = ctx.createRadialGradient(x, y, 3, x, y, 30);
+    g.addColorStop(0, 'rgba(255,190,70,0.85)'); g.addColorStop(1, 'rgba(255,90,20,0)');
+    ctx.save();
+    ctx.fillStyle = g; ctx.fillRect(x - 30, y - 30, 60, 60);
+    for (const [c, w, L] of [['rgba(255,74,20,0.75)', 11, 74], ['rgba(255,160,40,0.9)', 7.5, 54], ['#fff2b0', 4, 32]]) {
+      const sway = Math.sin(time * 24 + w) * 4;
+      ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - uy * w, y + ux * w);
+      ctx.quadraticCurveTo(x - ux * L * 0.5 - uy * w * 0.8, y - uy * L * 0.5 + ux * w * 0.8, x - ux * L - uy * sway, y - uy * L + ux * sway);
+      ctx.quadraticCurveTo(x - ux * L * 0.5 + uy * w * 0.8, y - uy * L * 0.5 - ux * w * 0.8, x + uy * w, y - ux * w);
+      ctx.fill();
+    }
+    ctx.translate(x, y); ctx.rotate(p.life * 6);
+    const r = ctx.createRadialGradient(-3, -4, 1, 0, 0, 12);
+    r.addColorStop(0, '#b49cf0'); r.addColorStop(0.55, '#5a48a8'); r.addColorStop(1, '#2a1c5c');
+    ctx.fillStyle = r; ctx.strokeStyle = '#ffb040'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); for (let i = 0; i < 9; i++) { const a = i * 0.698, q = 10.5 + (i % 3) - 1; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(30,16,70,0.6)';
+    ctx.beginPath(); ctx.arc(3.5, 2.5, 3, 0, 7); ctx.arc(-4, 4, 1.8, 0, 7); ctx.fill();
+    ctx.restore();
+    return true;
+  }
+  // طلقات عالم النجوم: نجمة ذهبية دوّارة
+  function renderStarShot(ctx, x, y, time) {
+    const g = ctx.createRadialGradient(x, y, 1, x, y, 19);
+    g.addColorStop(0, 'rgba(255,246,190,0.9)'); g.addColorStop(0.4, 'rgba(255,200,60,0.5)'); g.addColorStop(1, 'rgba(255,170,40,0)');
+    ctx.save();
+    ctx.fillStyle = g; ctx.fillRect(x - 19, y - 19, 38, 38);
+    ctx.translate(x, y); ctx.rotate(time * 7);
+    ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * 0.6283, q = i % 2 ? 4.6 : 10; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
+    ctx.closePath(); ctx.lineJoin = 'round'; ctx.strokeStyle = '#b85a00'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#ffd23c'; ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,230,0.9)'; ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, 7); ctx.fill();
+    ctx.restore();
+    return true;
+  }
+
   // طلقة التنين الصغير: شرارة برق صغيرة بهالة
   function renderSpark(ctx, p, x, y, time) {
     const g = ctx.createRadialGradient(x, y, 1, x, y, 17);
@@ -370,6 +435,8 @@
   }
 
   function renderShot(ctx, scene, p, x, y, time) {
+    if (inStars(scene) && p.kind === 'lightning') return renderStarShot(ctx, x, y, time);
+    if (inStars(scene) && p.kind === 'rock') return renderMeteor(ctx, p, x, y, time);
     if (p.kind === 'lightning' && scene && scene._env && scene.wi >= 4) return renderSpark(ctx, p, x, y, time);
     if (!inLava(scene) || (p.kind !== 'magma' && p.kind !== 'rock')) return false;
     const magma = p.kind === 'magma', v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v;
@@ -563,7 +630,7 @@
   }
 
   RN.Env3D = {
-    hash, active, waiting, load, renderBack, renderFront, renderEntity, renderTile, renderEnemy, renderBoss, renderFireWarn, renderFire, renderBoltWarn, renderBolt, renderShot, renderWait,
+    hash, active, waiting, load, renderBack, renderFront, renderEntity, renderTile, renderEnemy, renderBoss, renderFireWarn, renderFire, renderBoltWarn, renderBolt, renderMeteorWarn, renderShot, renderWait,
     // يبدأ التحميل أثناء القائمة كي تكون المرحلة جاهزة عند دخولها
     preload() { if (MODE !== '2d' && RN.Save.settings.quality > 0) load(LEVELS[0]); },
   };

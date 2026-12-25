@@ -788,6 +788,7 @@ window.RN = window.RN || {};
         const tg = this._telegraph;
         for (const ex of tg.xs) {
           if (tg.kind === 'bolt' && RN.Env3D.renderBoltWarn(ctx, RN.Engine.scene, ex - camX, this.groundY - camY, time)) continue;
+          if (tg.kind === 'meteor' && RN.Env3D.renderMeteorWarn(ctx, RN.Engine.scene, ex - camX, this.groundY - camY, time)) continue;
           if (tg.kind === 'erupt' && RN.Env3D.renderFireWarn(ctx, RN.Engine.scene, ex - camX, this.groundY - camY, time)) continue;
           ctx.globalAlpha = 0.35 + Math.sin(time * 12) * 0.2;
           ctx.fillStyle = tg.kind === 'bolt' ? '#ffe14a' : '#ff6a2a';
