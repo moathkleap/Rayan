@@ -14,7 +14,7 @@
     { dir: 'lava', boss: '3-7', wait: ['#6a3a86', '#f08a5a'] },
     { dir: 'sky', boss: '4-7', wait: ['#3f8ce0', '#f4ecff'] },
     { dir: 'stars', boss: '5-7', wait: ['#1f4fb4', '#b8f0f0'] },
-    { dir: 'dark', wait: ['#33209a', '#c8a0ff'] },
+    { dir: 'dark', boss: '6-7', wait: ['#33209a', '#c8a0ff'] },
   ];
   const LEVELS = WORLDS.flatMap((_, w) => [0, 1, 2, 3, 4, 5, 6, 7].map((l) => w + '-' + l));
   const worldOf = (key) => WORLDS[key.split('-')[0]];
@@ -270,6 +270,13 @@
       if (b.state === 'burst') return ['burst', 9];
       if (b.state === 'crash') return ['crash', 12];
       return ['orbit', 9];
+    },
+    shadowKing(b) {
+      if (b.dead || b.stun > 0) return ['stun', 8];
+      if (b.state === 'orbs') return ['orbs', 8];
+      if (b.state === 'clones' || b.state === 'intro') return ['clones', 8];
+      if (b.state === 'barrage') return ['barrage', 12];
+      return ['hover', 8];
     },
   };
   function renderBoss(ctx, scene, b, camX, camY) {
