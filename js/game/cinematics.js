@@ -66,7 +66,12 @@ window.RN = window.RN || {};
       this.finished = false;
       this.skipBtn = { x: RN.VW - 130, y: RN.VH - 54, w: 110, h: 38, label: RN.t('skip') };
     }
-    enter() { RN.Audio.setMusic('menu', 'cine'); }
+    enter() { RN.Audio.setMusic('menu', 'cine'); RN.Env3D.loadKing(); }
+    // ملك الظلال بمجسم القتال. القرار عند أول ظهور كي لا يتبدّل شكله وسط المشهد
+    _king3D() {
+      if (this._k3 === undefined) this._k3 = RN.Env3D.kingReady();
+      return this._k3;
+    }
     finish() {
       if (this.finished) return;
       this.finished = true;
@@ -378,7 +383,9 @@ window.RN = window.RN || {};
 
         // رسم نايا (على الأرض أو محمولة داخل كرة طاقة)
         if (nayaHeld && kingVisible) {
-          const orbX = kingX - 26 * kingScale, orbY = kingY - 46 * kingScale;
+          const k3 = this._king3D(); // المجسم أعرض: الكرة أمام يديه لا خلف عباءته
+          if (k3) RN.Env3D.drawKing(ctx, kingX, kingY, this.t, 'orbs', -1, 1.05 * kingScale);
+          const orbX = kingX - (k3 ? 84 : 26) * kingScale, orbY = kingY - (k3 ? 66 : 46) * kingScale;
           RN.Chars.drawNaya(ctx, orbX, orbY + 34 * kingScale, 'worried', this.t, -1, 'princess', RN.Chars.NAYA_SCALE * kingScale, -0.8);
           ctx.strokeStyle = 'rgba(190,120,255,0.85)';
           ctx.lineWidth = 3;
@@ -393,7 +400,8 @@ window.RN = window.RN || {};
         }
         // ملك الظلال
         if (kingVisible && kingScale > 0.02) {
-          RN.Chars.drawShadowKing(ctx, kingX, kingY, this.t, 1.35 * kingScale);
+          if (!this._king3D()) RN.Chars.drawShadowKing(ctx, kingX, kingY, this.t, 1.35 * kingScale);
+          else if (!nayaHeld) RN.Env3D.drawKing(ctx, kingX, kingY, this.t, st < 2.6 ? 'clones' : 'orbs', -1, 1.05 * kingScale);
         }
         // ريان
         RN.Chars.drawRayan(ctx, rayanX, H - 104, rayanState, this.t, 1, RN.C.OUTFITS.explorer, { scale: 1.6 * RN.Chars.RAYAN_TO_NAYA, lookX: 1, lookY: st > 3.6 && st < 6.8 ? -0.8 : 0 });
@@ -402,7 +410,7 @@ window.RN = window.RN || {};
           ctx.fillStyle = '#ffffff';
           ctx.font = 'bold ' + RN.UI.fontPx(17) + 'px sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(RN.I18N.lang === 'ar' ? '!ريااااان' : 'RAYAAAN!', kingX - 30, kingY - 110 * kingScale);
+          ctx.fillText(RN.I18N.lang === 'ar' ? '!ريااااان' : 'RAYAAAN!', kingX - (this._king3D() ? 84 : 30) * kingScale, kingY - (this._king3D() ? 128 : 110) * kingScale);
         }
       } else {
         /* ===== العوالم السبعة + ريان ينطلق ===== */
@@ -463,9 +471,13 @@ window.RN = window.RN || {};
       RN.Chars.drawNaya(ctx, cx, cy - 14, pose, this.t, 1, RN.Save.data.nayaOutfit, 1.4);
       this._prison(ctx, cx, cy, this.wi);
       // الحارس يظهر في النهاية
-      if (this.t > this.duration - 4) {
-        const gx = U.lerp(RN.VW + 100, cx + 220, Math.min(1, (this.t - (this.duration - 4)) / 1.5));
-        this._guard(ctx, gx, cy, this.wi);
+      // وفي قاعة العرش الحارس هو ملك الظلال نفسه، فيدخل مع جملته الثانية
+      const king = RN.C.WORLDS[this.wi].id === 'dark' && (lineIdx === 0 || this._king3D());
+      const from = king ? this.duration / (this.lines.length + 0.6) : this.duration - 4;
+      if (this.t > from) {
+        const gx = U.lerp(RN.VW + 100, cx + 220, Math.min(1, (this.t - from) / 1.5));
+        if (king && lineIdx > 0) RN.Env3D.drawKing(ctx, gx, cy + 6, this.t, lineIdx === 1 ? 'clones' : 'hover', -1, 1.15);
+        else this._guard(ctx, gx, cy, this.wi);
       }
       this.letterbox(ctx);
       this.caption(ctx, this.lines[lineIdx]);
@@ -645,7 +657,8 @@ window.RN = window.RN || {};
         // ملك الظلال يتلاشى
         if (t < 4) {
           ctx.globalAlpha = 1 - t / 4;
-          RN.Chars.drawShadowKing(ctx, RN.VW / 2 + 200, RN.VH - 100, t, 1.2);
+          if (this._king3D()) RN.Env3D.drawKing(ctx, RN.VW / 2, RN.VH - 120 - t * 45, t, 'stun', -1, 1); // يرتفع ويتلاشى بينهما
+          else RN.Chars.drawShadowKing(ctx, RN.VW / 2 + 200, RN.VH - 100, t, 1.2);
           ctx.globalAlpha = 1;
         }
         const run = Math.min(1, t / 3);
@@ -660,6 +673,7 @@ window.RN = window.RN || {};
             ctx.fill();
           }
         }
+        this.letterbox(ctx); // قبل النص كي لا يغطيه الشريط
         this.caption(ctx, RN.I18N.lang === 'ar'
           ? (t < 4 ? 'تلاشى ملك الظلال... وتحطم السجن الأخير!' : 'نايا: كنتُ أعلم أنك ستأتي! • ريان: دائمًا وأبدًا.')
           : (t < 4 ? 'The Shadow King faded... the last prison shattered!' : 'Naya: I knew you\'d come! • Rayan: Always.'));
@@ -693,8 +707,8 @@ window.RN = window.RN || {};
           ctx.textAlign = 'center';
           ctx.fillText(RN.t('theEnd'), RN.VW / 2, RN.VH / 2);
         }
+        this.letterbox(ctx);
       }
-      this.letterbox(ctx);
     }
   }
 

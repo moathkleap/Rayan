@@ -1,5 +1,5 @@
 /* Rayan & Naya — Service Worker: تشغيل دون اتصال مع تحديث تلقائي */
-const CACHE = 'rayan-naya-v19';
+const CACHE = 'rayan-naya-v20';
 const ASSETS = [
   './',
   './index.html',
@@ -37,6 +37,8 @@ const ASSETS = [
   './art/3d/naya.bin',
   './art/3d/naya.webp',
   './art/3d/naya-lid.webp',
+  './art/env/dark/king.json',
+  './art/env/dark/king.webp',
   // بقية المراحل تُحفظ عند أول دخول إليها
   './art/env/forest/meta.json',
   './art/env/forest/sprites.webp',

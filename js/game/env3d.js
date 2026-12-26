@@ -692,9 +692,28 @@
     }
   }
 
+  // ملك الظلال في مشاهد القصة: صور خفيفة من مجسم الزعيم نفسه. (x, y) موضع قدميه، وfacing: 1 يمين
+  let king = null;
+  function loadKing() {
+    if (king || MODE === '2d' || RN.Save.settings.quality === 0) return;
+    const k = king = {};
+    Promise.all([json('art/env/dark/king.json'), bitmap('art/env/dark/king.webp')])
+      .then(([m, img]) => { k.m = m; k.img = img; })
+      .catch((e) => { king = null; console.warn('Env3D:', e.message); });
+  }
+  const kingReady = () => !!(king && king.img);
+  function drawKing(ctx, x, y, t, pose, facing, scale) {
+    const { m, img } = king, fr = m.fr[pose], [sx, sy] = fr[Math.floor(t * (pose === 'stun' ? 4 : 8)) % fr.length];
+    ctx.save();
+    ctx.translate(x, y); ctx.scale(facing * scale, scale);
+    ctx.drawImage(img, sx, sy, m.w, m.h, -m.ax, -m.ay, m.w / m.K, m.h / m.K);
+    ctx.restore();
+  }
+
   RN.Env3D = {
+    loadKing, kingReady, drawKing,
     hash, active, waiting, load, renderBack, renderFront, renderEntity, renderTile, renderEnemy, renderBoss, renderFireWarn, renderFire, renderBoltWarn, renderBolt, renderMeteorWarn, renderShot, renderWait,
     // يبدأ التحميل أثناء القائمة كي تكون المرحلة جاهزة عند دخولها
-    preload() { if (MODE !== '2d' && RN.Save.settings.quality > 0) load(LEVELS[0]); },
+    preload() { if (MODE !== '2d' && RN.Save.settings.quality > 0) { load(LEVELS[0]); loadKing(); } },
   };
 })();
