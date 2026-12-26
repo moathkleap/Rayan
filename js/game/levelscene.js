@@ -469,7 +469,8 @@ window.RN = window.RN || {};
         const py = this.player.y + this.player.h / 2 - this.camY;
         const rg = ctx.createRadialGradient(px, py, 90, px, py, 380);
         rg.addColorStop(0, 'rgba(6,4,16,0)');
-        rg.addColorStop(1, `rgba(6,4,16,${this.darkVeil + 0.35})`);
+        // المشهد المصوَّر ليليّ أصلًا: حجاب أخف يبقي الحفر والأعداء ظاهرة
+        rg.addColorStop(1, this._env ? `rgba(14,6,46,${this.darkVeil * 0.7})` : `rgba(6,4,16,${this.darkVeil + 0.35})`);
         ctx.fillStyle = rg;
         ctx.fillRect(0, 0, RN.VW, RN.VH);
         // ضوء دافئ حول اللاعب

@@ -14,6 +14,7 @@
     { dir: 'lava', boss: '3-7', wait: ['#6a3a86', '#f08a5a'] },
     { dir: 'sky', boss: '4-7', wait: ['#3f8ce0', '#f4ecff'] },
     { dir: 'stars', boss: '5-7', wait: ['#1f4fb4', '#b8f0f0'] },
+    { dir: 'dark', wait: ['#33209a', '#c8a0ff'] },
   ];
   const LEVELS = WORLDS.flatMap((_, w) => [0, 1, 2, 3, 4, 5, 6, 7].map((l) => w + '-' + l));
   const worldOf = (key) => WORLDS[key.split('-')[0]];
@@ -215,6 +216,13 @@
       case 'nebulaJelly': sprite(ctx, set, 'nebulaJelly', a * 8, 0, 0); return true;
       // تتوهج عصاه قبيل إطلاق البرق
       case 'starSentinel': sprite(ctx, set, e.shootCd < 0.35 ? 'starSentinelHot' : 'starSentinel', a * 8, 0, 0); return true;
+      // يبهت وهو يلاحق، ويبقى مرئيًا للطفل
+      case 'shadowGhost': if (!(e.flash > 0) && e._visible < 1) ctx.globalAlpha = 0.68; sprite(ctx, set, 'shadowGhost', a * 9, 0, 0); return true;
+      case 'darkKnight': sprite(ctx, set, 'darkKnight', a * 10, 0, 0); return true;
+      // يحوم منتظرًا، ثم ينقضّ ويطارد على الأرض
+      case 'gargoyle': sprite(ctx, set, e.state === 'chase' ? 'gargoyle' : 'gargoyleFly', a * (e.state === 'fall' ? 20 : 11), 0, 0); return true;
+      // تتوهج كرته قبيل رميها
+      case 'shadeCaster': sprite(ctx, set, e.shootCd < 0.35 ? 'shadeCasterHot' : 'shadeCaster', a * 8, 0, 0); return true;
       default: return false;
     }
   }
@@ -420,6 +428,43 @@
     return true;
   }
 
+  // كرة سحر ساحر الظل: وهج وردي وذيل يتلاشى
+  const inDark = (scene) => !!(scene && scene._env && scene.wi === 6);
+  function renderShadowOrb(ctx, p, x, y, time) {
+    const v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v;
+    ctx.save();
+    for (let i = 5; i > 0; i--) {
+      ctx.globalAlpha = 0.5 * (1 - i / 6); ctx.fillStyle = i % 2 ? '#ff7ae8' : '#a040ff';
+      ctx.beginPath(); ctx.arc(x - ux * i * 6, y - uy * i * 6 + Math.sin(time * 18 + i) * 1.6, 8.5 - i, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    let g = ctx.createRadialGradient(x, y, 2, x, y, 21);
+    g.addColorStop(0, 'rgba(255,190,255,0.95)'); g.addColorStop(0.45, 'rgba(230,70,255,0.5)'); g.addColorStop(1, 'rgba(150,40,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - 21, y - 21, 42, 42);
+    g = ctx.createRadialGradient(x - 2.5, y - 3, 1, x, y, 9);
+    g.addColorStop(0, '#fff0ff'); g.addColorStop(0.45, '#ff6af0'); g.addColorStop(1, '#6a10c8');
+    ctx.fillStyle = g; ctx.strokeStyle = '#3a0c78'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    return true;
+  }
+
+  // ألعاب المرايا: الشعاع يصل من المنبع إلى كل مرآة صحيحة، ثم إلى البوابة بعد الحل
+  function renderBeam(ctx, scene, e, x, y, time) {
+    const L = scene.level, ms = L.entities.filter((o) => o.type === 'mirror' && o.id === e.id).sort((a, b) => a.x - b.x);
+    const i = ms.indexOf(e);
+    for (let k = 0; k <= i; k++) if (ms[k].state !== ms[k].want) return;
+    const open = (L.gates[e.id] || []).every(([tx, ty]) => L.tileAt(tx, ty) !== RN.C.T.GATE);
+    const from = i < 0 ? x + 16 : x, to = i + 1 < ms.length ? ms[i + 1].x - e.x + x : x + (open ? 170 : 76);
+    const by = (i < 0 ? y + 64 : y + 32) - 53, a = 0.8 + 0.2 * Math.sin(time * 9);
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (const [c, w] of [[`rgba(255,200,70,${0.32 * a})`, 15], [`rgba(255,226,120,${0.8 * a})`, 6], ['#fffbe0', 2.4]]) {
+      ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(from, by); ctx.lineTo(to, by); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // طلقة التنين الصغير: شرارة برق صغيرة بهالة
   function renderSpark(ctx, p, x, y, time) {
     const g = ctx.createRadialGradient(x, y, 1, x, y, 17);
@@ -435,6 +480,7 @@
   }
 
   function renderShot(ctx, scene, p, x, y, time) {
+    if (inDark(scene) && p.kind === 'shadow') return renderShadowOrb(ctx, p, x, y, time);
     if (inStars(scene) && p.kind === 'lightning') return renderStarShot(ctx, x, y, time);
     if (inStars(scene) && p.kind === 'rock') return renderMeteor(ctx, p, x, y, time);
     if (p.kind === 'lightning' && scene && scene._env && scene.wi >= 4) return renderSpark(ctx, p, x, y, time);
@@ -589,6 +635,16 @@
       case 'torch':
         if (!set.m.sprites.torch) return false;
         sprite(ctx, set, e.lit ? 'torchOn' : 'torch', time * 10 + e.x, x, y + 32);
+        return true;
+      case 'beamSource':
+        if (!set.m.sprites.beam) return false;
+        renderBeam(ctx, scene, e, x, y, time);
+        sprite(ctx, set, 'beam', time * 7, x + 16, y + 64);
+        return true;
+      case 'mirror':
+        if (!set.m.sprites.mirror0) return false;
+        renderBeam(ctx, scene, e, x, y, time);
+        sprite(ctx, set, e.state === e.want ? 'mirror1' : 'mirror0', 0, x, y + 32);
         return true;
       case 'movingPlatform':
         if (!set.m.sprites['lift' + e.w]) return false;

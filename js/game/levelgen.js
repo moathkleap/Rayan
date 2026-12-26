@@ -405,8 +405,11 @@ window.RN = window.RN || {};
         this._flat(g, 10, { safe: true });
         const count = 3;
         const want = [];
+        let turned = false;
         for (let i = 0; i < count; i++) {
-          const st = U.rngi(g.rng, 0, 1);
+          let st = U.rngi(g.rng, 0, 1);
+          if (i === count - 1 && !turned) st = 0; // لا يبدأ اللغز محلولًا والبوابة مغلقة
+          if (!st) turned = true;
           want.push(1); // الهدف: الكل لأعلى
           this.ent('mirror', { x: (g.x - 9 + i * 3) * 32 + 16, y: (g.groundY - 1) * 32, state: st, want: 1, id: gateId });
         }
