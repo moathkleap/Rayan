@@ -113,6 +113,7 @@ window.RN = window.RN || {};
 
     update(scene, dt) {
       if (this.dead) return;
+      dt *= RN.C.foePace();
       const d = this.def, p = scene.player, level = scene.level;
       this._animT += dt;
       if (this.flash > 0) this.flash -= dt;

@@ -84,13 +84,19 @@ window.RN = window.RN || {};
     },
   ];
 
-  // إعدادات الصعوبة: قلوب البداية، ضرر الأعداء، صحة الزعماء
+  // إعدادات الصعوبة: قلوب البداية، ضرر الأعداء، صحة الزعماء،
+  // وسرعة الخصوم (foePace: أقل من 1 = وحوش وقذائف أبطأ ونوافذ ضعف أطول)
   C.DIFFICULTY = [
-    { hearts: 8, enemyDmg: 0.5, bossHp: 0.7, checkpoints: true, name: 'easy' },
-    { hearts: 6, enemyDmg: 1.0, bossHp: 1.0, checkpoints: true, name: 'normal' },
-    { hearts: 4, enemyDmg: 1.5, bossHp: 1.3, checkpoints: true, name: 'hard' },
-    { hearts: 3, enemyDmg: 2.0, bossHp: 1.6, checkpoints: false, name: 'nightmare' },
+    { hearts: 8, enemyDmg: 0.5, bossHp: 0.5, foePace: 0.7, checkpoints: true, name: 'easy' },
+    { hearts: 7, enemyDmg: 0.75, bossHp: 0.7, foePace: 0.78, checkpoints: true, name: 'normal' },
+    { hearts: 6, enemyDmg: 1.0, bossHp: 0.8, foePace: 0.82, checkpoints: true, name: 'hard' },
+    { hearts: 5, enemyDmg: 1.25, bossHp: 0.95, foePace: 0.9, checkpoints: false, name: 'nightmare' },
   ];
+  C.foePace = () => C.DIFFICULTY[RN.Save.settings.difficulty].foePace;
+
+  // سرعة حركة ريان من الإعدادات. 1 = السرعة الأصلية للعبة
+  C.MOVE_SPEEDS = [0.6, 0.7, 0.8, 1, 1.15];
+  C.moveSpeed = () => C.MOVE_SPEEDS[RN.Save.settings.moveSpeed] || 0.8;
 
   // القدرة المكتسبة بعد هزيمة زعيم كل عالم
   C.ABILITY_UNLOCKS = ['doubleJump', 'dash', 'wallJump', 'glide', 'slam', null, null];

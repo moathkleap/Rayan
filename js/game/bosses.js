@@ -12,13 +12,13 @@ window.RN = window.RN || {};
   const COMET_TAILS = [['rgba(120,200,255,0.35)', 0], ['rgba(255,230,150,0.3)', 1], ['rgba(255,255,255,0.22)', 2]];
 
   const BOSS_DEFS = [
-    { id: 'spider', hp: 26, w: 110, h: 70, color: '#5a3a7a', touchDmg: 2 },
-    { id: 'sandKing', hp: 30, w: 90, h: 110, color: '#c89a4a', touchDmg: 2 },
-    { id: 'iceDragon', hp: 34, w: 130, h: 80, color: '#7ab0d8', touchDmg: 2 },
-    { id: 'lavaBeast', hp: 38, w: 110, h: 100, color: '#c04a24', touchDmg: 2 },
-    { id: 'skyWarden', hp: 40, w: 80, h: 110, color: '#5a8ad8', touchDmg: 2 },
-    { id: 'cometTitan', hp: 44, w: 100, h: 90, color: '#6a8ad8', touchDmg: 2 },
-    { id: 'shadowKing', hp: 50, w: 90, h: 120, color: '#3a2a6a', touchDmg: 2 },
+    { id: 'spider', hp: 26, w: 110, h: 70, color: '#5a3a7a', touchDmg: 1 },
+    { id: 'sandKing', hp: 27, w: 90, h: 110, color: '#c89a4a', touchDmg: 1 },
+    { id: 'iceDragon', hp: 28, w: 130, h: 80, color: '#7ab0d8', touchDmg: 1 },
+    { id: 'lavaBeast', hp: 30, w: 110, h: 100, color: '#c04a24', touchDmg: 1 },
+    { id: 'skyWarden', hp: 30, w: 80, h: 110, color: '#5a8ad8', touchDmg: 1 },
+    { id: 'cometTitan', hp: 32, w: 100, h: 90, color: '#6a8ad8', touchDmg: 1 },
+    { id: 'shadowKing', hp: 34, w: 90, h: 120, color: '#3a2a6a', touchDmg: 1 },
   ];
 
   // الهجمات التي تفتح نافذة الضعف لكل زعيم (إجهاد أو انكشاف). تُستخدم لتنعيم
@@ -73,9 +73,8 @@ window.RN = window.RN || {};
       if (!this.vulnerable) {
         RN.Audio.sfx('hit');
         scene.particles.burst(this.x + this.w / 2, this.y + this.h / 2, 5, { color: '#c0c0d0', speed: 90, size: 2, life: 0.3 });
-        // ضرر مخفف عند عدم وجود نافذة ضعف
-        if (Math.random() > 0.35) return;
-        dmg = 1;
+        // خارج نافذة الضعف: كل ضربة تُحتسب بنصف ضررها
+        dmg *= 0.5;
       }
       this.hp -= dmg;
       this.flash = 0.18;
@@ -105,6 +104,7 @@ window.RN = window.RN || {};
         if (this.dying <= 0) scene.onBossDefeated();
         return;
       }
+      dt *= RN.C.foePace(); // هجمات أبطأ وإجهاد أطول بحسب الصعوبة
       const p = scene.player;
       const px = p.x + p.w / 2;
       const cx = this.x + this.w / 2;
@@ -301,7 +301,7 @@ window.RN = window.RN || {};
           if (this._breathing) {
             this._breathing -= dt;
             this.vulnerable = true;
-            if (Math.random() < 0.6) {
+            if (Math.random() < 0.45 * RN.C.foePace()) {
               scene.projectiles.push(new RN.Projectile(
                 this.x + (this.dir > 0 ? this.w : 0), this.y + 30,
                 this.dir * U.rand(220, 330), U.rand(-40, 60), false, 'ice', 1));
@@ -376,7 +376,7 @@ window.RN = window.RN || {};
         case 'rocks': // صخور متساقطة
           if (this.timer <= 0) {
             for (let i = 0; i < 4 + ph; i++) {
-              scene.projectiles.push(new RN.Projectile(U.rand(120, scene.level.w * 32 - 120), this.groundY - 460, 0, U.rand(120, 200), false, 'rock', 2));
+              scene.projectiles.push(new RN.Projectile(U.rand(120, scene.level.w * 32 - 120), this.groundY - 460, 0, U.rand(120, 200), false, 'rock', 1));
             }
             RN.Audio.sfx('rockfall');
             this.state = 'move'; this.timer = 1.8;

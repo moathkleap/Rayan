@@ -68,6 +68,7 @@ window.RN = window.RN || {};
       musicVol: 0.7,
       sfxVol: 0.9,
       difficulty: 1,       // 0 سهل .. 3 كابوس
+      moveSpeed: 2,        // سرعة ريان: فهرس في C.MOVE_SPEEDS (0 الأبطأ .. 4 الأسرع)
       textScale: 1,        // 0.85 / 1 / 1.2
       colorMode: 0,        // 0 عادي 1 ديوتان 2 بروتان 3 تباين عالٍ
       assist: 0,           // 0 بدون 1 قفزات إضافية 2 حماية

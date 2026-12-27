@@ -88,7 +88,7 @@ window.RN = window.RN || {};
       const diff = RN.C.DIFFICULTY[RN.Save.settings.difficulty];
       this.hp -= dmg * diff.enemyDmg;
       this.hitsTaken++;
-      this.invuln = 1.4;
+      this.invuln = 1.8;
       this.hurtT = 0.35;
       this.vx = dir * 260;
       this.vy = -300;
@@ -109,7 +109,11 @@ window.RN = window.RN || {};
     }
 
     update(scene, dt) {
-      this.animT += dt;
+      // سرعة ريان من الإعدادات تُبطئ زمن حركته كله (مشي وقفز واندفاع)، لا سرعته الأفقية
+      // وحدها: فيبقى مسار القفزة بطوله وارتفاعه نفسه وتبقى كل الفجوات قابلة للعبور.
+      // أما المؤقتات (الضربات والحصانة والقوى) فتبقى بالزمن الحقيقي.
+      const mdt = dt * RN.C.moveSpeed();
+      this.animT += this.onGround && Math.abs(this.vx) > 8 ? mdt : dt;
       const P = RN.C.PHYS;
       const level = scene.level;
       const inp = RN.Input;
@@ -157,14 +161,14 @@ window.RN = window.RN || {};
 
       /* ---- الاندفاع ---- */
       if (this.dashT > 0) {
-        this.dashT -= dt;
+        this.dashT -= mdt;
         this.vx = this.facing * P.dashSpeed * speedMul;
         this.vy = 0;
         scene.particles.spawn({
           x: this.x + this.w / 2 - this.facing * 10, y: this.y + this.h / 2 + U.rand(-12, 12),
           vx: -this.facing * 60, vy: 0, color: '#7ad8ff', size: 4, life: 0.35, glow: true,
         });
-        this._physics(scene, dt);
+        this._physics(scene, mdt);
         return;
       }
       if (this.has('dash') && inp.justPressed('dash') && this.dashCd <= 0 && this.energy >= 20) {
@@ -185,7 +189,7 @@ window.RN = window.RN || {};
         } else {
           this.vy = (inp.down('up') ? -1 : inp.down('down') ? 1 : 0) * P.climbSpeed;
           this.vx = ax * P.climbSpeed * 0.7;
-          this._physics(scene, dt, true);
+          this._physics(scene, mdt, true);
           return;
         }
       }
@@ -196,17 +200,17 @@ window.RN = window.RN || {};
       const targetSpeed = ax * (Math.abs(this.vx) > P.runSpeed - 10 && Math.abs(ax) > 0 ? P.sprintSpeed : P.runSpeed) * speedMul * (inSand ? 0.55 : 1);
       if (this.hurtT <= 0) {
         if (ax !== 0) {
-          this.vx = U.moveToward(this.vx, targetSpeed, (onIce ? P.iceFriction : P.accel) * dt);
+          this.vx = U.moveToward(this.vx, targetSpeed, (onIce ? P.iceFriction : P.accel) * mdt);
         } else {
-          this.vx = U.moveToward(this.vx, 0, (onIce ? P.iceFriction * 0.4 : P.friction) * dt);
+          this.vx = U.moveToward(this.vx, 0, (onIce ? P.iceFriction * 0.4 : P.friction) * mdt);
         }
       }
       // رياح عالم السماء / هبات الزعيم
-      if (scene.windX) this.vx += scene.windX * dt * 0.8;
+      if (scene.windX) this.vx += scene.windX * mdt * 0.8;
 
       /* ---- القفز ---- */
       this.jumpBuf = inp.justPressed('jump') ? P.jumpBuffer : Math.max(0, this.jumpBuf - dt);
-      this.coyote = this.onGround ? P.coyote : Math.max(0, this.coyote - dt);
+      this.coyote = this.onGround ? P.coyote : Math.max(0, this.coyote - mdt);
       const maxJumps = RN.Save.settings.assist === 1 ? 99 : this.has('doubleJump') ? 2 : 1;
 
       // النزول عبر المنصات
@@ -257,7 +261,7 @@ window.RN = window.RN || {};
           scene.particles.spawn({ x: this.x + U.rand(0, this.w), y: this.y + this.h, vy: 40, color: 'rgba(255,255,255,0.6)', size: 2, life: 0.4 });
         }
       }
-      this.vy = Math.min(this.vy + grav * dt, this.slamming ? P.slamSpeed : P.maxFall);
+      this.vy = Math.min(this.vy + grav * mdt, this.slamming ? P.slamSpeed : P.maxFall);
       // انزلاق على الجدار
       if (this.wallDir !== 0 && !this.onGround && this.vy > 0 && this.has('wallJump') && ax === this.wallDir) {
         this.vy = Math.min(this.vy, P.wallSlideMax);
@@ -311,7 +315,7 @@ window.RN = window.RN || {};
       }
       if (this._shootT > 0) this._shootT -= dt;
 
-      this._physics(scene, dt);
+      this._physics(scene, mdt);
 
       /* ---- الدوس على الأعداء ---- */
       if (this.vy > 60 || this.slamming) {
@@ -335,7 +339,7 @@ window.RN = window.RN || {};
 
       /* ---- خطوات وغبار ---- */
       if (this.onGround && Math.abs(this.vx) > 60) {
-        this._stepT -= dt * Math.abs(this.vx) / 100;
+        this._stepT -= mdt * Math.abs(this.vx) / 100;
         if (this._stepT <= 0) {
           this._stepT = 0.32;
           RN.Audio.sfx('step');

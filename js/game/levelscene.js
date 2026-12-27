@@ -578,10 +578,11 @@ window.RN = window.RN || {};
       ctx.fillRect(0, 0, RN.VW, RN.VH);
       RN.UI.panel(ctx, RN.VW / 2 - 160, 90, 320, 350, RN.t('paused'));
       this._pauseButtons = [
-        { x: RN.VW / 2 - 120, y: 150, w: 240, h: 48, label: RN.t('resume'), primary: true, act: 'resume' },
-        { x: RN.VW / 2 - 120, y: 210, w: 240, h: 48, label: RN.t('restart'), act: 'restart' },
-        { x: RN.VW / 2 - 120, y: 270, w: 240, h: 48, label: RN.t('manualSave'), act: 'save' },
-        { x: RN.VW / 2 - 120, y: 330, w: 240, h: 48, label: RN.t('quitToMap'), act: 'map' },
+        { x: RN.VW / 2 - 120, y: 142, w: 240, h: 44, label: RN.t('resume'), primary: true, act: 'resume' },
+        { x: RN.VW / 2 - 120, y: 194, w: 240, h: 44, label: RN.t('restart'), act: 'restart' },
+        { x: RN.VW / 2 - 120, y: 246, w: 240, h: 44, label: RN.t('manualSave'), act: 'save' },
+        { x: RN.VW / 2 - 120, y: 298, w: 240, h: 44, label: RN.t('moveSpeed') + ': ' + RN.t('speedNames')[RN.Save.settings.moveSpeed], act: 'speed', fs: 14 },
+        { x: RN.VW / 2 - 120, y: 350, w: 240, h: 44, label: RN.t('quitToMap'), act: 'map' },
       ];
       for (const b of this._pauseButtons) RN.UI.button(ctx, b);
       ctx.fillStyle = 'rgba(255,255,255,0.55)';
@@ -650,6 +651,10 @@ window.RN = window.RN || {};
             RN.Audio.sfx('ui');
             if (b.act === 'resume') this.paused = false;
             if (b.act === 'restart') { this._entered = false; this.enter(); }
+            if (b.act === 'speed') {
+              RN.Save.settings.moveSpeed = (RN.Save.settings.moveSpeed + 1) % RN.C.MOVE_SPEEDS.length;
+              RN.Save.saveSettings();
+            }
             if (b.act === 'save') { RN.Save.commit(true); this.paused = false; this.toast(RN.t('saved')); }
             if (b.act === 'map') this._exitToMap();
             return;

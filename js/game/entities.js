@@ -17,6 +17,7 @@ window.RN = window.RN || {};
       this.dmg = dmg || 1; this.life = 2.2; this.dead = false;
     }
     update(scene, dt) {
+      if (!this.friendly) dt *= RN.C.foePace();
       this.life -= dt;
       if (this.life <= 0) { this.dead = true; return; }
       if (this.kind === 'magma' || this.kind === 'web' || this.kind === 'rock') this.vy += 900 * dt;

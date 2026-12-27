@@ -686,12 +686,12 @@ window.RN = window.RN || {};
         ['assist', RN.t('assistMode'), RN.t('assistLevels')[s.assist]],
         ['quality', RN.t('quality'), RN.t('qualityLevels')[s.quality]],
       ];
-      // شبكة الإعدادات: عمودان × أربعة صفوف (تستغل العرض وتُبقي اللوحة متناسقة)
+      // شبكة الإعدادات: عمودان × أربعة صفوف ثم صف سرعة ريان بعرض اللوحة (تستغل العرض وتُبقي اللوحة متناسقة)
       const rtl = RN.I18N.isRTL();
       const colW = 402, colGap = 24;
       const leftX = RN.VW / 2 - 430 + 16;      // 66
       const rightX = leftX + colW + colGap;    // 492
-      const gridTop = 96, rowStep = 50, rowH = 42, valW = 168;
+      const gridTop = 96, rowStep = 43, rowH = 38, valW = 168;
       rows.forEach(([id, label, val], i) => {
         const cx = i % 2 === 0 ? leftX : rightX;
         const cy = gridTop + Math.floor(i / 2) * rowStep;
@@ -703,12 +703,28 @@ window.RN = window.RN || {};
         ctx.textBaseline = 'middle';
         ctx.fillText(label, rtl ? cx + colW - 16 : cx + 16, cy + rowH / 2);
         this.buttons.push({
-          x: rtl ? cx + 12 : cx + colW - 12 - valW, y: cy + 5, w: valW, h: 32,
+          x: rtl ? cx + 12 : cx + colW - 12 - valW, y: cy + 3, w: valW, h: 32,
           label: val, act: 'cycle', id, fs: 13,
         });
       });
+      // سرعة ريان: خمسة أزرار ظاهرة، من الأبطأ إلى الأسرع باتجاه القراءة
+      const spY = gridTop + 4 * rowStep, fullW = colW * 2 + colGap, spW = 116, spStep = 122;
+      ctx.fillStyle = 'rgba(30,38,66,0.75)';
+      U.roundRect(ctx, leftX, spY, fullW, rowH, 8); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `bold ${RN.UI.fontPx(15)}px sans-serif`;
+      ctx.textAlign = rtl ? 'right' : 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(RN.t('moveSpeed'), rtl ? leftX + fullW - 16 : leftX + 16, spY + rowH / 2);
+      RN.t('speedNames').forEach((label, i) => {
+        const fromEnd = 12 + spW + (4 - i) * spStep;
+        this.buttons.push({
+          x: rtl ? leftX + fromEnd - spW : leftX + fullW - fromEnd, y: spY + 3, w: spW, h: 32,
+          label, act: 'speed', id: i, primary: s.moveSpeed === i, fs: 13,
+        });
+      });
       // إعادة تخصيص الأزرار
-      const remapY = gridTop + 4 * rowStep + 6;   // 302
+      const remapY = gridTop + 5 * rowStep + 10;   // 321
       ctx.fillStyle = '#ffd700';
       ctx.font = `bold ${RN.UI.fontPx(14)}px sans-serif`;
       ctx.textAlign = 'center';
@@ -754,6 +770,7 @@ window.RN = window.RN || {};
             RN.Save.saveSettings();
             RN.Engine.setScene(this.back === 'menu' ? new MenuScene() : new WorldMapScene(this.back));
           }
+          if (b.act === 'speed') { s.moveSpeed = b.id; RN.Save.saveSettings(); }
           if (b.act === 'cycle') {
             switch (b.id) {
               case 'lang':
