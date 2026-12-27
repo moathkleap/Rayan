@@ -66,7 +66,18 @@ window.RN = window.RN || {};
       this.finished = false;
       this.skipBtn = { x: RN.VW - 130, y: RN.VH - 54, w: 110, h: 38, label: RN.t('skip') };
     }
-    enter() { RN.Audio.setMusic('menu', 'cine'); RN.Env3D.loadKing(); }
+    // want: صور خلفيات المشهد ثلاثية الأبعاد
+    enter(want) {
+      RN.Audio.setMusic('menu', 'cine'); RN.Env3D.loadKing();
+      if (want) this._st = RN.Env3D.loadStory(want);
+    }
+    // ينتظر الصور لحظة قبل البداية، ثم يثبت القرار: مجسمات أو الرسم القديم
+    _waiting() {
+      if (this._3d === undefined && !RN.Env3D.storyWaiting(this._st)) this._3d = !!(this._st && this._st.ready);
+      return this._3d === undefined;
+    }
+    _bg(ctx, name, speed) { RN.Env3D.drawStory(ctx, this._st, name, this.t, speed); }
+    _wait(ctx, wi) { RN.Env3D.renderWait(ctx, RN.Engine.time, wi); this.letterbox(ctx); }
     // ملك الظلال بمجسم القتال. القرار عند أول ظهور كي لا يتبدّل شكله وسط المشهد
     _king3D() {
       if (this._k3 === undefined) this._k3 = RN.Env3D.kingReady();
@@ -79,8 +90,9 @@ window.RN = window.RN || {};
     }
     onClick(x, y) { if (RN.UI.hit(this.skipBtn, x, y)) this.finish(); }
     update(dt) {
-      this.t += dt;
       if (RN.Input.justPressed('pause') || RN.Input.justPressed('jump')) this.finish();
+      if (this._waiting()) return;
+      this.t += dt;
       if (this.t > this.duration) this.finish();
     }
     letterbox(ctx) {
@@ -125,6 +137,20 @@ window.RN = window.RN || {};
         'The gate burst open! The Shadow King emerged...',
         'The world split into seven realms... and Rayan\'s journey began.',
       ];
+    }
+
+    enter() { super.enter(RN.Env3D.INTRO); }
+
+    // قلب البوابة المفتوحة: دوامة تدور، ثم تنكمش حين تُغلق (open من 1 إلى 0)
+    _swirl(ctx, gx, gy, open) {
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(gx, gy, 67, 93, 0, 0, 7); ctx.clip();
+      if (open < 1) { ctx.fillStyle = '#1a0a3c'; ctx.fillRect(gx - 80, gy - 110, 160, 220); }
+      if (open > 0.02) {
+        ctx.translate(gx, gy); ctx.scale(78 * open, 105 * open); ctx.rotate(-this.t * 1.1);
+        ctx.drawImage(this._st.img.swirl, -1, -1, 2, 2);
+      }
+      ctx.restore();
     }
 
     _slide() {
@@ -178,11 +204,13 @@ window.RN = window.RN || {};
     }
 
     render(ctx) {
+      if (this._waiting()) { this._wait(ctx, 0); return; }
       const [slide, st] = this._slide();
-      const W = RN.VW, H = RN.VH;
+      const W = RN.VW, H = RN.VH, D3 = this._3d, fy = D3 ? 10 : 0; // fy: أرض الخلفية الجديدة أخفض قليلًا
 
       if (slide === 0) {
         /* ===== القرية: يمشيان فعليًا عبر الشاشة ===== */
+        if (D3) this._bg(ctx, 'village'); else {
         this._movingSky(ctx, '#8fd0e8', '#d8f0c8', '#ffffff', 1);
         // تلال بعيدة
         ctx.fillStyle = '#a8d49a';
@@ -216,6 +244,7 @@ window.RN = window.RN || {};
         // ممشى ترابي
         ctx.fillStyle = 'rgba(190,160,110,0.65)';
         ctx.beginPath(); ctx.ellipse(W / 2, H - 40, W * 0.55, 26, 0, 0, 7); ctx.fill();
+        }
         // *** المشي الحقيقي: ينتقلان من اليسار إلى وسط الشاشة ***
         const walkT = Math.min(1, st / 5.2);
         const wx = U.lerp(-70, W * 0.58, walkT);
@@ -229,6 +258,20 @@ window.RN = window.RN || {};
         }
       } else if (slide === 1) {
         /* ===== الأطلال: يقتربان من البوابة ===== */
+        const gx = D3 ? 681 : W * 0.72, gy = D3 ? 313 : H - 210;
+        const pulse = 1 + Math.sin(this.t * 2.2) * 0.03;
+        if (D3) {
+          this._bg(ctx, 'ruins');
+          // نبض خافت من البوابة المختومة، وشرارات تدور حولها
+          const hg = ctx.createRadialGradient(gx, gy, 10, gx, gy, 170);
+          hg.addColorStop(0, `rgba(190,120,255,${0.3 + Math.sin(this.t * 2.2) * 0.18})`); hg.addColorStop(1, 'rgba(160,90,255,0)');
+          ctx.fillStyle = hg; ctx.fillRect(gx - 170, gy - 170, 340, 340);
+          for (let k = 0; k < 7; k++) {
+            const a = this.t * 0.7 + k * 0.898;
+            ctx.fillStyle = `rgba(235,205,255,${0.6 + Math.sin(this.t * 4 + k * 2) * 0.35})`;
+            ctx.beginPath(); ctx.arc(gx + Math.cos(a) * 91, gy + Math.sin(a) * 117, 3, 0, 7); ctx.fill();
+          }
+        } else {
         this._movingSky(ctx, '#d8b070', '#f4e0b8', 'rgba(255,246,220,0.9)', 1);
         // أعمدة أطلال
         for (let i = 0; i < 4; i++) {
@@ -241,8 +284,6 @@ window.RN = window.RN || {};
           ctx.fillRect(px - 8, H - 90 - ph - 14, 58, 16);
         }
         // البوابة تنبض
-        const gx = W * 0.72, gy = H - 210;
-        const pulse = 1 + Math.sin(this.t * 2.2) * 0.03;
         ctx.strokeStyle = '#5a4a6a'; ctx.lineWidth = 15;
         ctx.beginPath(); ctx.ellipse(gx, gy, 82 * pulse, 112 * pulse, 0, 0, 7); ctx.stroke();
         const gg = ctx.createRadialGradient(gx, gy, 8, gx, gy, 95);
@@ -258,16 +299,22 @@ window.RN = window.RN || {};
         }
         ctx.fillStyle = '#9a8768'; ctx.fillRect(0, H - 96, W, 96);
         ctx.fillStyle = '#ac9878'; ctx.fillRect(0, H - 96, W, 10);
+        }
         // يقتربان ثم يتأملان
         const wt = Math.min(1, st / 3.2);
         const rx = U.lerp(-60, W * 0.42, wt);
-        RN.Chars.drawRayan(ctx, rx, H - 104, wt < 1 ? 'walk' : 'idle', this.t, 1, RN.C.OUTFITS.explorer, { scale: 1.6 * RN.Chars.RAYAN_TO_NAYA, lookX: 1 });
-        RN.Chars.drawNaya(ctx, rx - 72, H - 102, wt < 1 ? 'walk' : 'think', this.t + 0.3, 1, 'princess', 1.6, 1);
+        RN.Chars.drawRayan(ctx, rx, H - 104 + fy, wt < 1 ? 'walk' : 'idle', this.t, 1, RN.C.OUTFITS.explorer, { scale: 1.6 * RN.Chars.RAYAN_TO_NAYA, lookX: 1 });
+        RN.Chars.drawNaya(ctx, rx - 72, H - 102 + fy, wt < 1 ? 'walk' : 'think', this.t + 0.3, 1, 'princess', 1.6, 1);
       } else if (slide === 2) {
         /* ===== الخطف الديناميكي ===== */
         // سماء تُظلم تدريجيًا وغيوم داكنة مسرعة
         const darkT = Math.min(1, st / 1.4);
-        this._movingSky(ctx,
+        const gx = D3 ? 681 : W * 0.72, gy = D3 ? 313 : H - 230;
+        if (D3) {
+          if (darkT < 1) this._bg(ctx, 'ruins');
+          ctx.globalAlpha = darkT; this._bg(ctx, 'ruins-night', 2.5); ctx.globalAlpha = 1;
+          if (darkT === 1) this._swirl(ctx, gx, gy, 1 - U.clamp((st - 5.8) / 0.9, 0, 1));
+        } else this._movingSky(ctx,
           U.mix('#d8b070', '#171029', darkT),
           U.mix('#f4e0b8', '#332050', darkT),
           darkT > 0.5 ? '#3a2a55' : '#cbb89a', 3.2, darkT > 0.6);
@@ -277,25 +324,24 @@ window.RN = window.RN || {};
           ctx.fillRect(0, 0, W, H);
         }
         // الأطلال والبوابة (منفجرة)
-        const gx = W * 0.72, gy = H - 230;
-        for (let i = 0; i < 4; i++) {
+        if (!D3) for (let i = 0; i < 4; i++) {
           const px = 130 + i * 200, ph = 190 + (i % 2) * 44;
           ctx.fillStyle = U.mix('#a89878', '#3a3050', darkT);
           ctx.fillRect(px, H - 90 - ph, 42, ph);
         }
-        ctx.fillStyle = U.mix('#9a8768', '#2c2440', darkT);
-        ctx.fillRect(0, H - 96, W, 96);
+        if (!D3) { ctx.fillStyle = U.mix('#9a8768', '#2c2440', darkT); ctx.fillRect(0, H - 96, W, 96); }
         // فتح البوابة: انفجار ضوئي
         const burst = U.clamp((st - 0.4) / 0.9, 0, 1);
         const rg = ctx.createRadialGradient(gx, gy, 10, gx, gy, 130 + burst * 220);
-        rg.addColorStop(0, 'rgba(190,90,255,' + (0.85 * Math.max(0.35, 1 - burst * 0.5)) + ')');
+        // في المجسمات انفجار يخفت كي تبقى الدوامة واضحة
+        const glow = D3 ? Math.sin(Math.min(1, st / 1.3) * Math.PI) * 0.9 + (st < 5.8 ? 0.12 : 0) : 0.85 * Math.max(0.35, 1 - burst * 0.5);
+        rg.addColorStop(0, 'rgba(190,90,255,' + glow + ')');
         rg.addColorStop(1, 'rgba(90,30,150,0)');
         ctx.fillStyle = rg;
         ctx.fillRect(0, 0, W, H);
-        ctx.strokeStyle = 'rgba(200,140,255,0.9)'; ctx.lineWidth = 10;
-        ctx.beginPath(); ctx.ellipse(gx, gy, 80, 110, 0, 0, 7); ctx.stroke();
+        if (!D3) { ctx.strokeStyle = 'rgba(200,140,255,0.9)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.ellipse(gx, gy, 80, 110, 0, 0, 7); ctx.stroke(); }
         // دوامة داخل البوابة
-        for (let k = 0; k < 4; k++) {
+        if (!D3) for (let k = 0; k < 4; k++) {
           const a = this.t * 3 + k * 1.57;
           ctx.strokeStyle = 'rgba(230,190,255,0.5)';
           ctx.lineWidth = 3;
@@ -308,7 +354,7 @@ window.RN = window.RN || {};
            5.6 صعود بها | 6.6 اختفاء | البقية: ريان وحده */
         // مواقع
         const nayaGroundX = W * 0.5;
-        let nayaX = nayaGroundX, nayaY = H - 104, nayaPose = 'idle', nayaHeld = false;
+        let nayaX = nayaGroundX, nayaY = H - 104 + fy, nayaPose = 'idle', nayaHeld = false;
         let rayanX = W * 0.3, rayanState = 'idle';
         let kingX = gx, kingY = gy - 40, kingScale = 0.001, kingVisible = st > 1.0;
 
@@ -404,7 +450,7 @@ window.RN = window.RN || {};
           else if (!nayaHeld) RN.Env3D.drawKing(ctx, kingX, kingY, this.t, st < 2.6 ? 'clones' : 'orbs', -1, 1.05 * kingScale);
         }
         // ريان
-        RN.Chars.drawRayan(ctx, rayanX, H - 104, rayanState, this.t, 1, RN.C.OUTFITS.explorer, { scale: 1.6 * RN.Chars.RAYAN_TO_NAYA, lookX: 1, lookY: st > 3.6 && st < 6.8 ? -0.8 : 0 });
+        RN.Chars.drawRayan(ctx, rayanX, H - 104 + fy, rayanState, this.t, 1, RN.C.OUTFITS.explorer, { scale: 1.6 * RN.Chars.RAYAN_TO_NAYA, lookX: 1, lookY: st > 3.6 && st < 6.8 ? -0.8 : 0 });
         // صرخة نايا عند الإمساك
         if (st > 3.6 && st < 5.2) {
           ctx.fillStyle = '#ffffff';
@@ -414,6 +460,19 @@ window.RN = window.RN || {};
         }
       } else {
         /* ===== العوالم السبعة + ريان ينطلق ===== */
+        if (D3) {
+          this._bg(ctx, 'path');
+          // تنطلق الجزر من نقطة واحدة إلى أماكنها: العالم ينقسم
+          for (let i = 0; i < 7; i++) {
+            const k = U.easeOutCubic(U.clamp((st - 0.15 - i * 0.06) / 1.3, 0, 1)), z = (i % 2 ? 0.66 : 0.74) * (0.15 + 0.85 * k);
+            const x = U.lerp(W / 2, 111 + i * 123, k), y = U.lerp(210, i % 2 ? 154 : 232, k) + Math.sin(this.t * 1.3 + i * 1.9) * 5;
+            ctx.save(); ctx.globalAlpha = Math.min(1, k * 3); ctx.translate(x, y); ctx.scale(z, z); ctx.translate(-480, -300);
+            RN.Env3D.drawPart(ctx, this._st, 'islands', 'i' + i);
+            ctx.restore();
+          }
+          const fl = 1 - st / 0.7;
+          if (fl > 0) { const lg = ctx.createRadialGradient(W / 2, 210, 5, W / 2, 210, 260); lg.addColorStop(0, `rgba(255,240,255,${fl})`); lg.addColorStop(1, 'rgba(200,150,255,0)'); ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H); }
+        } else {
         this._movingSky(ctx, '#0d0a1e', '#2a1a4a', '#3a2a55', 1.5, true);
         // نجوم
         for (let i = 0; i < 50; i++) {
@@ -434,11 +493,11 @@ window.RN = window.RN || {};
           ctx.fillStyle = cols[i];
           ctx.beginPath(); ctx.ellipse(ix, iy, iw, 20, 0, 0, 7); ctx.fill();
         }
+        }
         // ريان يجري نحو مغامرته عبر الشاشة
         const runX = U.lerp(-60, W + 80, st / this.durs[3]);
-        ctx.fillStyle = 'rgba(120,90,200,0.25)';
-        ctx.beginPath(); ctx.ellipse(runX, H - 60, 40, 8, 0, 0, 7); ctx.fill();
-        RN.Chars.drawRayan(ctx, runX, H - 70, 'run', this.t, 1, RN.C.OUTFITS.explorer, { scale: 1.6 * RN.Chars.RAYAN_TO_NAYA, lookX: 1 });
+        if (!D3) { ctx.fillStyle = 'rgba(120,90,200,0.25)'; ctx.beginPath(); ctx.ellipse(runX, H - 60, 40, 8, 0, 0, 7); ctx.fill(); }
+        RN.Chars.drawRayan(ctx, runX, D3 ? 446 : H - 70, 'run', this.t, 1, RN.C.OUTFITS.explorer, { scale: 1.6 * RN.Chars.RAYAN_TO_NAYA, lookX: 1 });
       }
 
       this.letterbox(ctx);
@@ -455,28 +514,68 @@ window.RN = window.RN || {};
       this.lines = PRISON_SCENES[worldIndex][RN.I18N.lang === 'ar' ? 'ar' : 'en'];
       this.bg = new RN.Background(worldIndex, worldIndex * 555);
     }
+    enter() { super.enter(RN.Env3D.prison(this.wi)); }
+
+    // السجن المجسم: ظهر القفص، ثم نايا، ثم قضبانه الأمامية
+    _cage3D(ctx, pose) {
+      const t = this.t, st = this._st, wid = RN.C.WORLDS[this.wi].id, sheet = 'cage' + this.wi;
+      this._bg(ctx, 'p' + this.wi);
+      ctx.save();
+      if (wid === 'sky') { ctx.translate(480, -80); ctx.rotate(Math.sin(t * 1.2) * 0.022); ctx.translate(-480, 80); } // القفص المعلّق يتأرجح
+      RN.Env3D.drawPart(ctx, st, sheet, 'back' + this.wi);
+      RN.Chars.drawNaya(ctx, 480, 449, pose, t, 1, RN.Save.data.nayaOutfit, 1.55);
+      RN.Env3D.drawPart(ctx, st, sheet, 'front' + this.wi);
+      ctx.restore();
+      this._life(ctx, wid, t);
+    }
+
+    // ذرات خفيفة تحيي المكان: [لون، عدد، اتجاه رأسي، سرعة، حجم، حول القفص فقط]
+    _life(ctx, wid, t) {
+      const L = {
+        forest: ['#fff2a0', 16, -1, 14, 2.2], desert: ['#ffffff', 12, -1, 10, 2.4, 1], ice: ['#ffffff', 46, 1, 34, 2.4], volcano: ['#ffb040', 26, -1, 40, 2.2],
+        sky: ['#ffffff', 10, -1, 8, 2], stars: ['#fff0a8', 18, -1, 14, 2.6, 1], dark: ['#e8a0ff', 18, -1, 18, 2.4, 1],
+      }[wid];
+      const [col, n, dir, sp, r, near] = L, top = near ? 190 : 60, span = near ? 270 : 420;
+      ctx.save(); ctx.fillStyle = col;
+      for (let i = 0; i < n; i++) {
+        const k = ((i * 0.618 + t * sp / span * (0.7 + (i % 4) * 0.2)) % 1), y = dir > 0 ? top + k * span : top + span - k * span;
+        const x = (near ? 350 + (i * 97) % 260 : (i * 173) % 960) + Math.sin(t * 0.9 + i * 2.1) * 14;
+        ctx.globalAlpha = Math.sin(k * Math.PI) * (dir > 0 ? 0.9 : 0.55 + 0.4 * Math.sin(t * 4 + i * 1.7));
+        ctx.beginPath(); ctx.arc(x, y, r * (0.6 + (i % 3) * 0.3), 0, 7); ctx.fill();
+      }
+      ctx.restore();
+    }
+
     render(ctx) {
-      const w = RN.C.WORLDS[this.wi];
+      if (this._waiting()) { this._wait(ctx, this.wi); return; }
+      const w = RN.C.WORLDS[this.wi], D3 = this._3d;
+      if (!D3) {
       this.bg.render(ctx, this.t * 20, 0, this.t);
       // أرضية
       ctx.fillStyle = w.ground;
       ctx.fillRect(0, RN.VH - 80, RN.VW, 80);
       ctx.fillStyle = w.groundTop;
       ctx.fillRect(0, RN.VH - 80, RN.VW, 10);
+      }
 
-      const cx = RN.VW / 2, cy = RN.VH - 80;
+      const cx = RN.VW / 2, cy = D3 ? 450 : RN.VH - 80;
       const lineIdx = Math.min(this.lines.length - 1, Math.floor(this.t / (this.duration / (this.lines.length + 0.6))));
       // نايا داخل السجن
       const pose = lineIdx === 0 ? 'captive' : lineIdx === 1 ? 'think' : 'worried';
-      RN.Chars.drawNaya(ctx, cx, cy - 14, pose, this.t, 1, RN.Save.data.nayaOutfit, 1.4);
-      this._prison(ctx, cx, cy, this.wi);
+      if (D3) this._cage3D(ctx, pose);
+      else {
+        RN.Chars.drawNaya(ctx, cx, cy - 14, pose, this.t, 1, RN.Save.data.nayaOutfit, 1.4);
+        this._prison(ctx, cx, cy, this.wi);
+      }
       // الحارس يظهر في النهاية
       // وفي قاعة العرش الحارس هو ملك الظلال نفسه، فيدخل مع جملته الثانية
       const king = RN.C.WORLDS[this.wi].id === 'dark' && (lineIdx === 0 || this._king3D());
       const from = king ? this.duration / (this.lines.length + 0.6) : this.duration - 4;
       if (this.t > from) {
         const gx = U.lerp(RN.VW + 100, cx + 220, Math.min(1, (this.t - from) / 1.5));
-        if (king && lineIdx > 0) RN.Env3D.drawKing(ctx, gx, cy + 6, this.t, lineIdx === 1 ? 'clones' : 'hover', -1, 1.15);
+        // في الخلفيات المجسمة يراقبها ملك الظلال نفسه بدل الظل المسطّح
+        if (D3 && !king && this._king3D()) RN.Env3D.drawKing(ctx, gx + 20, cy + 2, this.t, 'hover', -1, 1.1);
+        else if (king && lineIdx > 0) RN.Env3D.drawKing(ctx, gx + (D3 ? 20 : 0), cy + (D3 ? 2 : 6), this.t, lineIdx === 1 ? 'clones' : 'hover', -1, 1.15);
         else this._guard(ctx, gx, cy, this.wi);
       }
       this.letterbox(ctx);
@@ -644,16 +743,25 @@ window.RN = window.RN || {};
       super(done);
       this.duration = 24;
     }
+    enter() { super.enter(RN.Env3D.FINALE); }
     render(ctx) {
-      const t = this.t;
+      if (this._waiting()) { this._wait(ctx, 6); return; }
+      const t = this.t, D3 = this._3d;
+      // في المرج المجسم يظهران أكبر وأقرب، كما في المقدمة
+      const fy = D3 ? 448 : RN.VH - 100, gap = D3 ? 47 : 35, rs = D3 ? { scale: 1.6 * RN.Chars.RAYAN_TO_NAYA } : {}, ns = D3 ? 1.6 : RN.Chars.NAYA_SCALE;
       if (t < 14) {
         // تحرير نايا واحتفال
+        if (D3) {
+          this._bg(ctx, 'meadow');
+          if (t < 6) { ctx.fillStyle = `rgba(16,8,48,${0.78 * (1 - t / 6)})`; ctx.fillRect(0, 0, RN.VW, RN.VH); } // الظلام ينجلي
+        } else {
         const g = ctx.createLinearGradient(0, 0, 0, RN.VH);
         g.addColorStop(0, U.mix('#0d0a1e', '#7ec8e3', Math.min(1, t / 6)));
         g.addColorStop(1, U.mix('#2a1a4a', '#cfeef7', Math.min(1, t / 6)));
         ctx.fillStyle = g; ctx.fillRect(0, 0, RN.VW, RN.VH);
         ctx.fillStyle = '#58b24d';
         ctx.fillRect(0, RN.VH - 90, RN.VW, 90);
+        }
         // ملك الظلال يتلاشى
         if (t < 4) {
           ctx.globalAlpha = 1 - t / 4;
@@ -662,8 +770,8 @@ window.RN = window.RN || {};
           ctx.globalAlpha = 1;
         }
         const run = Math.min(1, t / 3);
-        RN.Chars.drawRayan(ctx, U.lerp(150, RN.VW / 2 - 35, run), RN.VH - 100, t < 3 ? 'run' : 'celebrate', t, 1, RN.C.OUTFITS[RN.Save.data.outfit], {});
-        RN.Chars.drawNaya(ctx, U.lerp(RN.VW - 150, RN.VW / 2 + 35, run), RN.VH - 100, t < 3 ? 'walk' : 'cheer', t, -1, RN.Save.data.nayaOutfit, RN.Chars.NAYA_SCALE);
+        RN.Chars.drawRayan(ctx, U.lerp(150, RN.VW / 2 - gap, run), fy, t < 3 ? 'run' : 'celebrate', t, 1, RN.C.OUTFITS[RN.Save.data.outfit], rs);
+        RN.Chars.drawNaya(ctx, U.lerp(RN.VW - 150, RN.VW / 2 + gap, run), fy + (D3 ? 2 : 0), t < 3 ? 'walk' : 'cheer', t, -1, RN.Save.data.nayaOutfit, ns);
         if (t > 3.5) {
           for (let i = 0; i < 5; i++) {
             const a = t * 2 + i * 1.3;
@@ -679,33 +787,38 @@ window.RN = window.RN || {};
           : (t < 4 ? 'The Shadow King faded... the last prison shattered!' : 'Naya: I knew you\'d come! • Rayan: Always.'));
       } else {
         // التلميح: بوابة جديدة وظل غامض
-        ctx.fillStyle = '#0d0a1e'; ctx.fillRect(0, 0, RN.VW, RN.VH);
+        const gx = D3 ? 630 : RN.VW / 2; // بجانب الطاحونة لا خلفها
+        if (D3) this._bg(ctx, 'meadow-night', 0.6);
+        else { ctx.fillStyle = '#0d0a1e'; ctx.fillRect(0, 0, RN.VW, RN.VH); }
         const ft = t - 14;
         // بوابة في السماء
         ctx.strokeStyle = '#e84a8a';
         ctx.shadowColor = '#e84a8a'; ctx.shadowBlur = 20;
         ctx.lineWidth = 5;
         ctx.globalAlpha = Math.min(1, ft / 2);
-        ctx.beginPath(); ctx.ellipse(RN.VW / 2, 160, 70 * Math.min(1, ft / 2), 95 * Math.min(1, ft / 2), 0, 0, 7); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(gx, 160, 70 * Math.min(1, ft / 2), 95 * Math.min(1, ft / 2), 0, 0, 7);
+        if (D3) { ctx.fillStyle = '#1c0a2e'; ctx.fill(); }
+        ctx.stroke();
         ctx.shadowBlur = 0;
         // ظل غامض يراقب
         if (ft > 2.5) {
           ctx.fillStyle = `rgba(230,74,138,${Math.min(0.9, (ft - 2.5) / 2)})`;
           ctx.beginPath();
-          ctx.ellipse(RN.VW / 2 - 8, 168, 5, 3, -0.2, 0, 7);
-          ctx.ellipse(RN.VW / 2 + 8, 168, 5, 3, 0.2, 0, 7);
+          ctx.ellipse(gx - 8, 168, 5, 3, -0.2, 0, 7);
+          ctx.ellipse(gx + 8, 168, 5, 3, 0.2, 0, 7);
           ctx.fill();
         }
         ctx.globalAlpha = 1;
-        ctx.fillStyle = '#58b24d';
-        ctx.fillRect(0, RN.VH - 90, RN.VW, 90);
-        RN.Chars.drawRayan(ctx, RN.VW / 2 - 40, RN.VH - 100, 'idle', t, 1, RN.C.OUTFITS[RN.Save.data.outfit], {});
-        RN.Chars.drawNaya(ctx, RN.VW / 2 + 30, RN.VH - 100, 'think', t, 1, RN.Save.data.nayaOutfit, RN.Chars.NAYA_SCALE);
+        if (!D3) { ctx.fillStyle = '#58b24d'; ctx.fillRect(0, RN.VH - 90, RN.VW, 90); }
+        RN.Chars.drawRayan(ctx, RN.VW / 2 - (D3 ? gap : 40), fy, 'idle', t, 1, RN.C.OUTFITS[RN.Save.data.outfit], rs);
+        RN.Chars.drawNaya(ctx, RN.VW / 2 + (D3 ? gap : 30), fy + (D3 ? 2 : 0), 'think', t, 1, RN.Save.data.nayaOutfit, ns);
         if (ft > 5) {
           ctx.fillStyle = `rgba(255,215,0,${Math.min(1, (ft - 5) / 1.5)})`;
           ctx.font = `bold ${RN.UI.fontPx(26)}px sans-serif`;
           ctx.textAlign = 'center';
-          ctx.fillText(RN.t('theEnd'), RN.VW / 2, RN.VH / 2);
+          const ty = RN.VH / 2 + (D3 ? 34 : 0);
+          if (D3) { ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.strokeStyle = `rgba(20,8,40,${0.85 * Math.min(1, (ft - 5) / 1.5)})`; ctx.strokeText(RN.t('theEnd'), RN.VW / 2, ty); }
+          ctx.fillText(RN.t('theEnd'), RN.VW / 2, ty);
         }
         this.letterbox(ctx);
       }

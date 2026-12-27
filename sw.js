@@ -1,5 +1,5 @@
 /* Rayan & Naya — Service Worker: تشغيل دون اتصال مع تحديث تلقائي */
-const CACHE = 'rayan-naya-v20';
+const CACHE = 'rayan-naya-v21';
 const ASSETS = [
   './',
   './index.html',
@@ -39,6 +39,20 @@ const ASSETS = [
   './art/3d/naya-lid.webp',
   './art/env/dark/king.json',
   './art/env/dark/king.webp',
+  './art/env/story/meta.json',
+  './art/env/story/village.webp',
+  './art/env/story/ruins.webp',
+  './art/env/story/ruins-night.webp',
+  './art/env/story/path.webp',
+  './art/env/story/blades.webp',
+  './art/env/story/swirl.webp',
+  './art/env/story/islands.webp',
+  './art/env/forest/gold-sky.webp',
+  './art/env/forest/gold-clouds.webp',
+  './art/env/dark/day-sky.webp',
+  './art/env/dark/day-clouds.webp',
+  './art/env/stars/day-sky.webp',
+  './art/env/stars/day-clouds.webp',
   // بقية المراحل تُحفظ عند أول دخول إليها
   './art/env/forest/meta.json',
   './art/env/forest/sprites.webp',

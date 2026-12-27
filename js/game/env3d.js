@@ -137,6 +137,7 @@
       // الجسور تُبنى أثناء اللعب فلا توجد في الصور: تُرسم ألواحًا
       L._planks = new Set(Object.values(L.gates || {}).flat().filter(([x, y]) => L.tileAt(x, y) === T.EMPTY).map(([x, y]) => L.idx(x, y)));
       if (scene._envOk) setTimeout(prefetch, 4000, LEVELS[LEVELS.indexOf(scene.wi + '-' + scene.li) + 1]);
+      if (set.boss) setTimeout(prefetchStory, 6000, scene.wi + 1 < WORLDS.length ? prison(scene.wi + 1) : FINALE);
     }
     return scene._envOk ? set : null;
   }
@@ -710,10 +711,70 @@
     ctx.restore();
   }
 
+  // خلفيات مشاهد القصة: صور جاهزة، وما يتحرك فيها (الطاحونة والأقفاص والجزر) قِطع منفصلة
+  const STORY = 'art/env/story/';
+  const INTRO = [['village', 'ruins', 'ruins-night', 'path'], ['blades', 'swirl', 'islands']];
+  const FINALE = [['meadow', 'meadow-night'], ['blades', 'blades-night']];
+  const prison = (wi) => [['p' + wi], ['cage' + wi]];
+  function storyFiles(m, [names, sheets]) {
+    const skies = [...new Set(names.map((n) => m.scenes[n].sky).filter(Boolean))];
+    return [...[...names, ...sheets].map((n) => [n, STORY + n + '.webp']),
+      ...skies.flatMap((k) => ['sky', 'clouds'].map((p) => [k + p, `art/env/${k}-${p}.webp`]))];
+  }
+  let storyMeta = null;
+  const loadStoryMeta = () => storyMeta || (storyMeta = json(STORY + 'meta.json').catch((e) => { storyMeta = null; throw e; }));
+  // يعيد null إن كان الرسم القديم مطلوبًا. الصور ملك المشهد: تزول معه
+  function loadStory(want) {
+    if (MODE === '2d' || RN.Save.settings.quality === 0) return null;
+    const set = { ready: false, failed: false, img: {}, t0: performance.now() };
+    (async () => {
+      set.m = await loadStoryMeta();
+      await Promise.all(storyFiles(set.m, want).map(async ([k, u]) => { set.img[k] = await bitmap(u); }));
+      set.ready = true;
+    })().catch((e) => { set.failed = true; console.warn('Env3D:', e.message); });
+    return set;
+  }
+  const storyWaiting = (set) => !!set && !set.ready && !set.failed && performance.now() - set.t0 < WAIT * 1000;
+  async function prefetchStory(want) {
+    try { for (const [, u] of storyFiles(await loadStoryMeta(), want)) await (await fetch(u)).blob(); } catch (e) { /* ستُجلب عند المشهد */ }
+  }
+  const CLOUDS = [[0, 204, 126], [254, 163, 110], [476, 227, 135], [748, 147, 104], [958, 186, 119]];
+  // speed: سرعة الغيوم والطاحونة
+  function drawStory(ctx, set, name, t, speed = 1) {
+    const s = set.m.scenes[name], VW = RN.VW, VH = RN.VH;
+    if (s.sky) {
+      ctx.drawImage(set.img[s.sky + 'sky'], -2, -2, VW + 4, VH + 4);
+      for (let i = 0; i < 6; i++) {
+        const [cy, w, h] = CLOUDS[i % 5];
+        const x = (i * 211 + t * speed * (9 + (i % 3) * 4)) % (VW + 320) - 260;
+        ctx.drawImage(set.img[s.sky + 'clouds'], 0, cy, w * 2, h * 2, x, 34 + ((i * 47) % 70), w, h);
+      }
+    }
+    ctx.drawImage(set.img[name], 0, 0, VW, VH);
+    if (!s.hub) return;
+    const sheet = name === 'meadow-night' ? 'blades-night' : 'blades', [, , w, h] = set.m.parts[sheet], k = set.m.K * (name === 'meadow' ? set.m.mill : 1);
+    ctx.save(); ctx.translate(...s.hub); ctx.rotate(t * speed * 0.45);
+    ctx.drawImage(set.img[sheet], -w / k / 2, -h / k / 2, w / k, h / k); ctx.restore();
+    // دخان المداخن
+    s.smoke.forEach(([x, y, z], i) => {
+      for (let j = 0; j < 4; j++) {
+        const p = (t * 0.22 + j * 0.25 + i * 0.37) % 1;
+        ctx.fillStyle = `rgba(255,255,255,${0.42 * Math.sin(p * Math.PI)})`;
+        ctx.beginPath(); ctx.arc(x + (Math.sin(p * 5 + i) * 6 + p * 12) * z, y - p * 52 * z, (3 + p * 9) * z, 0, 7); ctx.fill();
+      }
+    });
+  }
+  // قطعة في موضعها الأصلي من الشاشة
+  function drawPart(ctx, set, sheet, part) {
+    const [sx, sy, w, h, x, y] = set.m.parts[part], K = set.m.K;
+    ctx.drawImage(set.img[sheet], sx, sy, w, h, x, y, w / K, h / K);
+  }
+
   RN.Env3D = {
+    INTRO, FINALE, prison, loadStory, storyWaiting, drawStory, drawPart,
     loadKing, kingReady, drawKing,
     hash, active, waiting, load, renderBack, renderFront, renderEntity, renderTile, renderEnemy, renderBoss, renderFireWarn, renderFire, renderBoltWarn, renderBolt, renderMeteorWarn, renderShot, renderWait,
     // يبدأ التحميل أثناء القائمة كي تكون المرحلة جاهزة عند دخولها
-    preload() { if (MODE !== '2d' && RN.Save.settings.quality > 0) { load(LEVELS[0]); loadKing(); } },
+    preload() { if (MODE !== '2d' && RN.Save.settings.quality > 0) { load(LEVELS[0]); loadKing(); prefetchStory(INTRO); } },
   };
 })();
